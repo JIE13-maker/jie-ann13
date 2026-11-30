@@ -72,6 +72,82 @@
             object-fit: contain;
         }
 
+        .doc-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background:
+                radial-gradient(circle at 25% 15%, rgba(179, 155, 106, 0.28) 0%, transparent 45%),
+                radial-gradient(circle at 85% 85%, rgba(90, 110, 160, 0.22) 0%, transparent 50%),
+                linear-gradient(150deg, #1b1e26 0%, #101319 55%, #06080b 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .doc-container::after {
+            content: "";
+            position: absolute;
+            inset: 18px;
+            border: 1px solid rgba(179, 155, 106, 0.35);
+            pointer-events: none;
+        }
+
+        .doc-cover {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 24px;
+            color: #ece6da;
+        }
+
+        .doc-cover .kicker {
+            font-size: 0.72rem;
+            letter-spacing: 0.4em;
+            color: #b39b6a;
+            margin-bottom: 14px;
+            text-transform: uppercase;
+        }
+
+        .doc-cover h3 {
+            font-family: "Songti SC", "SimSun", Georgia, serif;
+            font-size: 2rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        .doc-cover .sub {
+            font-size: 0.9rem;
+            color: rgba(236, 230, 218, 0.6);
+            letter-spacing: 0.18em;
+        }
+
+        .work-actions {
+            margin-top: 22px;
+        }
+
+        .btn-download {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 26px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+
+        .btn-download:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
         .work-info {
             padding: 30px 40px;
         }
@@ -160,6 +236,21 @@
             .work-meta {
                 gap: 10px;
             }
+
+            .doc-cover h3 {
+                font-size: 1.5rem;
+                letter-spacing: 0.06em;
+            }
+
+            .doc-cover .kicker {
+                font-size: 0.6rem;
+                letter-spacing: 0.25em;
+            }
+
+            .doc-cover .sub {
+                font-size: 0.8rem;
+                letter-spacing: 0.1em;
+            }
         }
 
         /* Animation */
@@ -191,6 +282,31 @@
         </header>
 
         <main>
+            <article class="work-card">
+                <div class="doc-container">
+                    <div class="doc-cover">
+                        <div class="kicker">A Magpie Murders Tribute</div>
+                        <h3>网络诈骗谋杀案</h3>
+                        <div class="sub">喜鹊谋杀案 · 片头风格演示</div>
+                    </div>
+                </div>
+                <div class="work-info">
+                    <h2 class="work-title">喜鹊谋杀案风格PPT</h2>
+                    <div class="work-meta">
+                        <span class="meta-tag">演示文稿</span>
+                        <span class="meta-tag">影视风格</span>
+                        <span class="meta-tag">悬疑推理</span>
+                    </div>
+                    <div class="work-description">
+                        <p>以英剧《喜鹊谋杀案》（Magpie Murders）片头为灵感创作的演示文稿，将"网络诈骗谋杀案"这一主题包装成一场古典推理式的悬疑叙事。</p>
+                        <p>整体采用暗调底色、烫金衬线标题与克制的版式节奏，还原英式推理剧的复古质感。点击下方按钮可下载完整的 PPTX 源文件。</p>
+                    </div>
+                    <div class="work-actions">
+                        <a class="btn-download" href="网络诈骗谋杀案_喜鹊谋杀案片头风格.pptx" download>下载 PPTX 文件</a>
+                    </div>
+                </div>
+            </article>
+
             <article class="work-card">
                 <div class="video-container">
                     <video controls poster="" preload="metadata">
