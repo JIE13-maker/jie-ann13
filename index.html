@@ -129,7 +129,8 @@
             margin-top: 22px;
         }
 
-        .btn-download {
+        .btn-download,
+        .btn-open {
             display: inline-flex;
             align-items: center;
             gap: 8px;
@@ -143,7 +144,8 @@
             transition: opacity 0.25s ease, transform 0.25s ease;
         }
 
-        .btn-download:hover {
+        .btn-download:hover,
+        .btn-open:hover {
             opacity: 0.9;
             transform: translateY(-1px);
         }
@@ -282,6 +284,31 @@
         </header>
 
         <main>
+            <article class="work-card">
+                <div class="doc-container">
+                    <div class="doc-cover">
+                        <div class="kicker">Interactive Web · 手势互动</div>
+                        <h3>传播学 · 互动知识场</h3>
+                        <div class="sub">CAMERA GESTURE · 3D KNOWLEDGE TREE</div>
+                    </div>
+                </div>
+                <div class="work-info">
+                    <h2 class="work-title">Communication Field 互动知识场</h2>
+                    <div class="work-meta">
+                        <span class="meta-tag">互动网页</span>
+                        <span class="meta-tag">3D 可视化</span>
+                        <span class="meta-tag">传播学</span>
+                    </div>
+                    <div class="work-description">
+                        <p>一个把传播学知识结构做成可"进入"的三维场域：用 Three.js 构建粒子知识树与漂浮尘埃，配合 MediaPipe 摄像头手势识别，实现捏合放大、张开缩小、握拳聚树等自然交互。</p>
+                        <p>打开后允许调用摄像头即可用手势漫游；也可以上传自己的案例图片，让它们进入这片知识场。</p>
+                    </div>
+                    <div class="work-actions">
+                        <a class="btn-open" href="communication_field.html" target="_blank" rel="noopener">打开互动作品 →</a>
+                    </div>
+                </div>
+            </article>
+
             <article class="work-card">
                 <div class="doc-container">
                     <div class="doc-cover">

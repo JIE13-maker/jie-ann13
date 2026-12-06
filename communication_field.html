@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#000000" />
+  <title>Communication · 传播学互动知识场</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --gold: #d4af37;
+      --cream: #fceea7;
+      --cyan: #6fe7dd;
+      --teal: #0f4c46;
+      --serif-cn: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000000;
+    }
+
+    body {
+      font-family: "Times New Roman", Times, var(--serif-cn);
+      color: var(--cream);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #scene {
+      position: fixed;
+      inset: 0;
+    }
+
+    #scene canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ---------- Loader ---------- */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      background: #000000;
+      transition: opacity 0.9s ease;
+    }
+
+    #loader.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loader-spinner {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 3px solid rgba(212, 175, 55, 0.14);
+      border-top: 1px solid #d4af37;
+      animation: loader-spin 1s linear infinite;
+      box-shadow: 0 0 24px rgba(212, 175, 55, 0.28);
+    }
+
+    @keyframes loader-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loader-text {
+      font-family: "Cinzel", serif;
+      font-size: 11px;
+      letter-spacing: 0.38em;
+      text-indent: 0.38em;
+      color: var(--gold);
+      text-transform: uppercase;
+      animation: loader-pulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes loader-pulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+
+    /* ---------- UI layer ---------- */
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      transition: opacity 0.7s ease;
+    }
+
+    .ui-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .ui-hidden .upload-wrapper {
+      pointer-events: none;
+    }
+
+    .header {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: clamp(28px, 4.5vh, 54px) 24px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+
+    body.is-focused .header {
+      opacity: 0;
+      transform: translateY(-14px);
+      pointer-events: none;
+    }
+
+    body.is-focused .header .upload-wrapper {
+      pointer-events: none;
+    }
+
+    h1.title {
+      margin: 0;
+      font-family: "Cinzel", serif;
+      font-size: 56px;
+      font-weight: 600;
+      line-height: 1.05;
+      letter-spacing: 0.06em;
+      color: transparent;
+      background: linear-gradient(180deg, #ffffff 0%, #fceea7 46%, #d4af37 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      filter:
+        drop-shadow(0 0 16px rgba(212, 175, 55, 0.5))
+        drop-shadow(0 0 48px rgba(111, 231, 221, 0.12));
+      user-select: none;
+    }
+
+    .subtitle {
+      margin: 10px 0 24px;
+      font-family: var(--serif-cn);
+      font-size: 13px;
+      letter-spacing: 0.5em;
+      text-indent: 0.5em;
+      color: rgba(252, 238, 167, 0.58);
+      user-select: none;
+    }
+
+    .subtitle::before,
+    .subtitle::after {
+      content: "";
+      display: inline-block;
+      width: 34px;
+      height: 1px;
+      margin: 0 16px;
+      vertical-align: middle;
+      background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.6));
+    }
+
+    .subtitle::after {
+      background: linear-gradient(90deg, rgba(212, 175, 55, 0.6), transparent);
+    }
+
+    .upload-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      pointer-events: auto;
+    }
+
+    .upload-wrapper input[type="file"] {
+      display: none;
+    }
+
+    .upload-btn {
+      appearance: none;
+      font-family: "Cinzel", serif;
+      font-size: 12px;
+      letter-spacing: 0.3em;
+      text-indent: 0.3em;
+      text-transform: uppercase;
+      color: var(--cream);
+      padding: 15px 36px;
+      border: 1px solid rgba(212, 175, 55, 0.65);
+      border-radius: 2px;
+      background: rgba(111, 231, 221, 0.04);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      cursor: pointer;
+      box-shadow:
+        inset 0 0 24px rgba(212, 175, 55, 0.07),
+        0 12px 40px rgba(0, 0, 0, 0.45);
+      transition:
+        background 0.35s ease,
+        border-color 0.35s ease,
+        box-shadow 0.35s ease,
+        transform 0.35s ease;
+    }
+
+    .upload-btn:hover {
+      background: rgba(212, 175, 55, 0.13);
+      border-color: #d4af37;
+      box-shadow:
+        inset 0 0 30px rgba(212, 175, 55, 0.15),
+        0 0 28px rgba(212, 175, 55, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .upload-btn:active {
+      transform: translateY(0);
+    }
+
+    .hint {
+      margin: 0;
+      font-family: "Times New Roman", Times, var(--serif-cn);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      color: rgba(252, 238, 167, 0.38);
+      user-select: none;
+    }
+
+    /* ---------- Mode HUD ---------- */
+    .mode-hud {
+      position: absolute;
+      left: 28px;
+      bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: "Cinzel", var(--serif-cn);
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      color: rgba(252, 238, 167, 0.55);
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+
+    .mode-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px rgba(111, 231, 221, 0.9);
+      animation: mode-pulse 2.6s ease-in-out infinite;
+    }
+
+    @keyframes mode-pulse {
+      0%, 100% { opacity: 0.5; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+
+    /* ---------- Hidden webcam ---------- */
+    #webcam {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      width: 160px;
+      height: 120px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 5;
+      overflow: hidden;
+    }
+
+    #webcam video,
+    #webcam canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 160px;
+      height: 120px;
+    }
+
+    @media (max-width: 640px) {
+      h1.title { font-size: 38px; }
+      .ui-layer { padding-top: 0; }
+      .subtitle::before,
+      .subtitle::after { width: 18px; margin: 0 10px; }
+      .mode-hud { left: 18px; bottom: 16px; font-size: 9px; }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+        "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/+esm"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="loader">
+    <div class="loader-spinner"></div>
+    <div class="loader-text">LOADING KNOWLEDGE FIELD</div>
+  </div>
+
+  <div id="scene"></div>
+
+  <div id="ui" class="ui-layer">
+    <header class="header">
+      <h1 class="title">Communication</h1>
+      <p class="subtitle">传播学 · 互动知识场</p>
+
+      <div class="upload-wrapper">
+        <button class="upload-btn" id="uploadBtn" type="button">ADD CASES</button>
+        <input id="caseInput" type="file" accept="image/*" multiple />
+        <p class="hint">捏合放大 · 张开缩小 · 握拳聚树 · H 隐藏界面</p>
+      </div>
+    </header>
+
+    <div class="mode-hud">
+      <span class="mode-dot"></span>
+      <span id="modeLabel">KNOWLEDGE TREE · 知识树</span>
+    </div>
+  </div>
+
+  <div id="webcam" aria-hidden="true">
+    <video id="video" playsinline autoplay muted></video>
+    <canvas id="cvCanvas" width="160" height="120"></canvas>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+    import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+
+    /* ============================================================
+       常量与全局状态
+       ============================================================ */
+    const PARTICLE_COUNT = 1500;
+    const DUST_COUNT = 2500;
+    const TREE_CONFIG = {
+      baseY: -11,
+      height: 22,
+      maxRadius: 8.5,
+      spiralTurns: 50 // angle = t * 50 * PI
+    };
+    const FOCUS_POSITION = new THREE.Vector3(0, 2, 35);
+    const SERIF_CN = '"Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", "Times New Roman", serif';
+
+    const MODES = Object.freeze({
+      TREE: 'TREE',
+      SCATTER: 'SCATTER',
+      FOCUS: 'FOCUS'
+    });
+
+    const THEORIES = [
+      {
+        title: '媒介即讯息',
+        en: 'THE MEDIUM IS THE MESSAGE',
+        theorist: 'Marshall McLuhan',
+        body: '媒介的形式，比它承载的内容更能重塑人的感知与社会。',
+        keywords: 'MEDIA · TECHNOLOGY · PERCEPTION',
+        accent: '#d4af37'
+      },
+      {
+        title: '议程设置',
+        en: 'AGENDA SETTING',
+        theorist: 'McCombs & Shaw',
+        body: '媒体不决定你怎么想，却影响你想什么。',
+        keywords: 'PUBLIC OPINION · MEDIA AGENDA',
+        accent: '#6fe7dd'
+      },
+      {
+        title: '沉默的螺旋',
+        en: 'THE SPIRAL OF SILENCE',
+        theorist: 'Elisabeth Noelle-Neumann',
+        body: '因害怕孤立，人们会隐藏少数意见，使其愈发沉默。',
+        keywords: 'PUBLIC OPINION · SPIRAL',
+        accent: '#e07a6a'
+      },
+      {
+        title: '使用与满足',
+        en: 'USES AND GRATIFICATIONS',
+        theorist: 'Katz, Blumler & Gurevitch',
+        body: '受众并非被动，而是主动选择媒介来满足自身需求。',
+        keywords: 'AUDIENCE · NEEDS · GRATIFICATION',
+        accent: '#fceea7'
+      },
+      {
+        title: '编码 / 解码',
+        en: 'ENCODING / DECODING',
+        theorist: 'Stuart Hall',
+        body: '意义并非被运输，而是在编码与解码之间被协商。',
+        keywords: 'ENCODING · DECODING · MEANING',
+        accent: '#7fb2ff'
+      },
+      {
+        title: '数字鸿沟',
+        en: 'THE DIGITAL DIVIDE',
+        theorist: 'Norris & van Dijk',
+        body: '接入、技能与收益的差距，持续重塑信息社会的秩序。',
+        keywords: 'ACCESS · SKILL · INEQUALITY',
+        accent: '#7fbf9a'
+      }
+    ];
+
+    const STATE = {
+      mode: MODES.TREE,
+      focusCard: null,
+      hand: {
+        ready: false,
+        cameraReady: false,
+        active: false,
+        landmarkSeenAt: 0,
+        name: 'NONE',
+        candidate: 'NONE',
+        candidateSince: 0,
+        lastSwitchAt: 0,
+        palmX: 0.5,
+        palmY: 0.5
+      }
+    };
+
+    const damp = THREE.MathUtils.damp;
+
+    let renderer;
+    let scene;
+    let camera;
+    let composer;
+    let bloomPass;
+    let mainGroup;
+    let clock;
+
+    let particles = [];
+    let cards = [];
+    let dust = null;
+    let network = null;
+    let networkMaterial = null;
+
+    let video = null;
+    let cvCanvas = null;
+    let cvCtx = null;
+    let handLandmarker = null;
+    let lastDetectAt = 0;
+
+    const materials = {};
+    const geometries = {};
+
+    /* ============================================================
+       启动
+       ============================================================ */
+    init().catch((error) => {
+      console.error(error);
+      const label = document.querySelector('.loader-text');
+      if (label) label.textContent = 'WEBGL UNAVAILABLE';
+    });
+
+    async function init() {
+      clock = new THREE.Clock();
+
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ReinhardToneMapping;
+      renderer.toneMappingExposure = 2.2;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      document.getElementById('scene').appendChild(renderer.domElement);
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x000000);
+
+      camera = new THREE.PerspectiveCamera(
+        45,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        500
+      );
+      camera.position.set(0, 2, 50);
+      camera.lookAt(0, 2, 0);
+
+      mainGroup = new THREE.Group();
+      scene.add(mainGroup);
+
+      // 高反射金属环境贴图
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const room = new RoomEnvironment(renderer);
+      scene.environment = pmrem.fromScene(room, 0.04).texture;
+      pmrem.dispose();
+
+      setupLights();
+      setupComposer();
+      createAssets();
+
+      await document.fonts.ready;
+
+      buildOrnaments();
+      buildNetwork();
+      buildDust();
+      buildKnowledgeCards();
+      bindEvents();
+      updateHud();
+
+      renderer.setAnimationLoop(animate);
+      hideLoader();
+
+      // 摄像头与手势模型后台加载，不阻塞画面呈现
+      initHandTracking();
+      initCamera();
+    }
+
+    /* ============================================================
+       场景基础设施
+       ============================================================ */
+    function setupLights() {
+      scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+
+      // 树内部的冷色信号光
+      const innerLight = new THREE.PointLight(0x59d8ff, 2, 40, 2);
+      innerLight.position.set(0, -1, 0);
+      scene.add(innerLight);
+
+      // 金色主光
+      const goldSpot = new THREE.SpotLight(0xd4af37, 1200, 200, 0.5, 0.85, 1.6);
+      goldSpot.position.set(30, 40, 40);
+      goldSpot.target.position.set(0, 0, 0);
+      scene.add(goldSpot);
+      scene.add(goldSpot.target);
+
+      // 蓝色冷光，形成冷暖对比
+      const blueSpot = new THREE.SpotLight(0x2b6cff, 600, 200, 0.55, 0.9, 1.6);
+      blueSpot.position.set(-30, 20, -30);
+      blueSpot.target.position.set(0, 0, 0);
+      scene.add(blueSpot);
+      scene.add(blueSpot.target);
+    }
+
+    function setupComposer() {
+      composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+
+      bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(window.innerWidth, window.innerHeight),
+        0.45,
+        0.4,
+        0.7
+      );
+      composer.addPass(bloomPass);
+      composer.addPass(new OutputPass());
+    }
+
+    function createAssets() {
+      const signalTexture = makeSignalTexture();
+
+      materials.goldStandard = new THREE.MeshStandardMaterial({
+        color: 0xd4af37,
+        metalness: 1.0,
+        roughness: 0.26,
+        envMapIntensity: 1.35
+      });
+
+      materials.goldPhysical = new THREE.MeshPhysicalMaterial({
+        color: 0xd4af37,
+        metalness: 1.0,
+        roughness: 0.22,
+        clearcoat: 0.6,
+        clearcoatRoughness: 0.2,
+        envMapIntensity: 1.4
+      });
+
+      materials.teal = new THREE.MeshStandardMaterial({
+        color: 0x0f4c46,
+        metalness: 0.68,
+        roughness: 0.4,
+        envMapIntensity: 0.95
+      });
+
+      materials.red = new THREE.MeshPhysicalMaterial({
+        color: 0xb31217,
+        metalness: 0.25,
+        roughness: 0.26,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.1,
+        envMapIntensity: 1.2
+      });
+
+      materials.signal = new THREE.MeshPhysicalMaterial({
+        map: signalTexture,
+        metalness: 0.4,
+        roughness: 0.3,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.15,
+        envMapIntensity: 1.1
+      });
+
+      geometries.box = new THREE.BoxGeometry(0.34, 0.34, 0.34);
+      geometries.sphere = new THREE.SphereGeometry(0.2, 16, 12);
+      geometries.tubes = [
+        makeTubeGeometry(0.032, 1.4),
+        makeTubeGeometry(0.042, 2.0)
+      ];
+    }
+
+    /* ============================================================
+       程序化纹理
+       ============================================================ */
+    function makeSignalTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      // 深色信号底
+      ctx.fillStyle = '#061417';
+      ctx.fillRect(0, 0, 256, 256);
+
+      ctx.save();
+      ctx.translate(128, 128);
+      ctx.rotate(Math.PI / 4);
+
+      // 青色数据斜纹
+      ctx.fillStyle = 'rgba(111, 231, 221, 0.72)';
+      for (let x = -384; x < 384; x += 64) {
+        ctx.fillRect(x, -384, 10, 768);
+      }
+
+      // 金色细斜纹
+      ctx.fillStyle = 'rgba(212, 175, 55, 0.45)';
+      for (let x = -352; x < 384; x += 64) {
+        ctx.fillRect(x, -384, 3, 768);
+      }
+
+      ctx.restore();
+
+      // 数据光点
+      ctx.fillStyle = 'rgba(252, 238, 167, 0.8)';
+      for (let i = 0; i < 34; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 256;
+        ctx.fillRect(x, y, 2, 2);
+      }
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(2, 2);
+      texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return texture;
+    }
+
+    function makeTubeGeometry(radius, turns) {
+      const points = [];
+      const steps = 24;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const angle = t * Math.PI * 2 * turns;
+        points.push(new THREE.Vector3(
+          Math.cos(angle) * 0.18,
+          (t - 0.5) * 0.62,
+          Math.sin(angle) * 0.18
+        ));
+      }
+      const curve = new THREE.CatmullRomCurve3(points);
+      return new THREE.TubeGeometry(curve, 32, radius, 6, false);
+    }
+
+    /* ============================================================
+       理论卡片纹理
+       ============================================================ */
+    function hexToRgba(hex, alpha) {
+      const value = hex.replace('#', '');
+      const r = parseInt(value.substring(0, 2), 16);
+      const g = parseInt(value.substring(2, 4), 16);
+      const b = parseInt(value.substring(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function wrapCjkText(ctx, text, maxWidth) {
+      const lines = [];
+      let line = '';
+
+      for (const char of text) {
+        const test = line + char;
+        if (line && ctx.measureText(test).width > maxWidth) {
+          lines.push(line);
+          line = char;
+        } else {
+          line = test;
+        }
+      }
+
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function makeTheoryCardTexture(theory, index) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 768;
+      canvas.height = 1024;
+      const ctx = canvas.getContext('2d');
+      const accent = theory.accent;
+
+      // 深色知识卡背景
+      const bg = ctx.createRadialGradient(384, 360, 20, 384, 512, 780);
+      bg.addColorStop(0, '#102a29');
+      bg.addColorStop(0.55, '#061414');
+      bg.addColorStop(1, '#030806');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 768, 1024);
+
+      // 极淡的数据网格
+      ctx.strokeStyle = 'rgba(111, 231, 221, 0.055)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= 768; x += 64) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, 1024);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= 1024; y += 64) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(768, y);
+        ctx.stroke();
+      }
+
+      // 金色外框与强调色内框
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.85)';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(34, 34, 700, 956);
+      ctx.strokeStyle = hexToRgba(accent, 0.45);
+      ctx.lineWidth = 1;
+      ctx.strokeRect(50, 50, 668, 924);
+
+      // 顶部标签
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(252, 238, 167, 0.55)';
+      ctx.font = '16px Cinzel, "Times New Roman", serif';
+      ctx.fillText('COMMUNICATION STUDIES', 66, 96);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = hexToRgba(accent, 0.9);
+      ctx.fillText(`FIELD NOTE ${String(index + 1).padStart(2, '0')}`, 702, 96);
+
+      // 网络 / 信号图案
+      drawSignalMotif(ctx, 384, 300, accent);
+
+      // 中文标题
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fceea7';
+
+      let titleSize = 62;
+      ctx.font = `600 ${titleSize}px ${SERIF_CN}`;
+      while (titleSize > 38 && ctx.measureText(theory.title).width > 600) {
+        titleSize -= 2;
+        ctx.font = `600 ${titleSize}px ${SERIF_CN}`;
+      }
+      ctx.fillText(theory.title, 384, 540);
+
+      // 英文标题
+      ctx.font = '600 21px Cinzel, "Times New Roman", serif';
+      ctx.fillStyle = hexToRgba(accent, 0.85);
+      ctx.fillText(theory.en, 384, 590);
+
+      // 提出者
+      ctx.font = 'italic 22px "Times New Roman", serif';
+      ctx.fillStyle = 'rgba(252, 238, 167, 0.62)';
+      ctx.fillText(theory.theorist, 384, 634);
+
+      // 分隔线
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(250, 678);
+      ctx.lineTo(356, 678);
+      ctx.moveTo(412, 678);
+      ctx.lineTo(518, 678);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(384, 678);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = accent;
+      ctx.fillRect(-5, -5, 10, 10);
+      ctx.restore();
+
+      // 一句话解释
+      ctx.font = `400 32px ${SERIF_CN}`;
+      ctx.fillStyle = 'rgba(252, 238, 167, 0.92)';
+
+      const lines = wrapCjkText(ctx, theory.body, 560);
+      lines.forEach((line, lineIndex) => {
+        ctx.fillText(line, 384, 736 + lineIndex * 50);
+      });
+
+      // 底部关键词
+      ctx.font = '14px Cinzel, "Times New Roman", serif';
+      ctx.fillStyle = 'rgba(252, 238, 167, 0.45)';
+      ctx.fillText(theory.keywords, 384, 944);
+
+      // 底部强调点
+      ctx.save();
+      ctx.translate(384, 974);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = hexToRgba(accent, 0.85);
+      ctx.fillRect(-4, -4, 8, 8);
+      ctx.restore();
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return texture;
+    }
+
+    function drawSignalMotif(ctx, cx, cy, accent) {
+      // 扩散信号弧
+      ctx.strokeStyle = hexToRgba(accent, 0.18);
+      ctx.lineWidth = 1;
+      for (let radius = 62; radius <= 150; radius += 34) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, Math.PI * 0.12, Math.PI * 0.88);
+        ctx.stroke();
+      }
+
+      // 网络节点
+      const nodes = [];
+      const count = 11;
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2 + 0.35;
+        const radius = 52 + ((i * 37) % 86);
+        nodes.push({
+          x: cx + Math.cos(angle) * radius,
+          y: cy + Math.sin(angle) * radius * 0.62
+        });
+      }
+
+      ctx.strokeStyle = hexToRgba(accent, 0.3);
+      ctx.lineWidth = 1.2;
+
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i];
+        const b = nodes[(i + 1) % nodes.length];
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+
+        if (i % 3 === 0) {
+          const chord = nodes[(i + 4) % nodes.length];
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(chord.x, chord.y);
+          ctx.stroke();
+        }
+      }
+
+      ctx.save();
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 14;
+
+      for (const node of nodes) {
+        ctx.fillStyle = hexToRgba(accent, 0.85);
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#fceea7';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    /* ============================================================
+       粒子
+       ============================================================ */
+    class Particle {
+      constructor(mesh, { type = 'ORNAMENT', treeTarget, baseScale = 1, label = '' }) {
+        this.mesh = mesh;
+        this.type = type;
+        this.label = label;
+        this.baseScale = baseScale;
+        this.treeTarget = treeTarget.clone();
+        this.scatterTarget = randomSpherePoint(8, 20);
+        this.spin = new THREE.Vector3(
+          (Math.random() - 0.5) * 1.8,
+          (Math.random() - 0.5) * 1.8,
+          (Math.random() - 0.5) * 1.8
+        );
+        this.phase = Math.random() * Math.PI * 2;
+        this.isFocus = false;
+
+        mesh.position.copy(this.treeTarget);
+        mesh.rotation.set(
+          Math.random() * Math.PI * 2,
+          Math.random() * Math.PI * 2,
+          Math.random() * Math.PI * 2
+        );
+        mesh.scale.setScalar(baseScale);
+
+        this._target = new THREE.Vector3();
+      }
+
+      update(dt, time, mode) {
+        const mesh = this.mesh;
+        const target = this._target;
+        let targetScale = this.baseScale;
+
+        if (mode === MODES.FOCUS && this.isFocus) {
+          // 被选中的理论卡：移动到镜头前并放大
+          target.copy(FOCUS_POSITION);
+          targetScale = this.baseScale * 4.5;
+
+          mesh.rotation.x = damp(mesh.rotation.x, 0, 4, dt);
+          mesh.rotation.y = damp(mesh.rotation.y, 0, 4, dt);
+          mesh.rotation.z = damp(mesh.rotation.z, 0, 4, dt);
+        } else if (mode === MODES.TREE) {
+          // 螺旋圆锥知识树
+          target.copy(this.treeTarget);
+          target.y += Math.sin(time * 1.1 + this.phase) * 0.12;
+
+          mesh.rotation.y += dt * 0.28;
+          mesh.rotation.x += dt * 0.1;
+        } else {
+          // SCATTER 与 FOCUS 的背景粒子：信息场散落 + 自转
+          target.copy(this.scatterTarget);
+
+          mesh.rotation.x += this.spin.x * dt;
+          mesh.rotation.y += this.spin.y * dt;
+          mesh.rotation.z += this.spin.z * dt;
+        }
+
+        const positionK = 1 - Math.exp(-dt * 3.2);
+        mesh.position.lerp(target, positionK);
+        mesh.scale.setScalar(damp(mesh.scale.x, targetScale, 3.0, dt));
+      }
+    }
+
+    function spiralTarget(t, radiusScale = 1) {
+      const radius = TREE_CONFIG.maxRadius * (1 - t) * radiusScale;
+      const angle = t * TREE_CONFIG.spiralTurns * Math.PI;
+      const radiusJitter = (Math.random() - 0.5) * 0.55;
+      const finalRadius = Math.max(0, radius + radiusJitter);
+
+      return new THREE.Vector3(
+        Math.cos(angle) * finalRadius,
+        TREE_CONFIG.baseY + t * TREE_CONFIG.height + (Math.random() - 0.5) * 0.45,
+        Math.sin(angle) * finalRadius
+      );
+    }
+
+    function randomSpherePoint(minRadius, maxRadius) {
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const radius = minRadius + Math.random() * (maxRadius - minRadius);
+
+      return new THREE.Vector3(
+        Math.sin(phi) * Math.cos(theta) * radius,
+        Math.cos(phi) * radius,
+        Math.sin(phi) * Math.sin(theta) * radius
+      );
+    }
+
+    function buildOrnaments() {
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const t = (i + 0.5) / PARTICLE_COUNT;
+        const radiusScale = 0.86 + Math.random() * 0.14;
+        const treeTarget = spiralTarget(t, radiusScale);
+
+        let mesh;
+        let baseScale;
+        const roll = Math.random();
+
+        if (roll < 0.52) {
+          // 金色 / 深青色信息节点
+          mesh = new THREE.Mesh(
+            geometries.box,
+            Math.random() < 0.62 ? materials.goldStandard : materials.teal
+          );
+          baseScale = 0.65 + Math.random() * 0.95;
+        } else if (roll < 0.9) {
+          // 金色 / 红色 / 信号纹理球体
+          const materialRoll = Math.random();
+          const material = materialRoll < 0.55
+            ? materials.goldPhysical
+            : (materialRoll < 0.8 ? materials.red : materials.signal);
+
+          mesh = new THREE.Mesh(geometries.sphere, material);
+          baseScale = 0.8 + Math.random() * 1.0;
+        } else {
+          // 螺旋信号管
+          const materialRoll = Math.random();
+          const material = materialRoll < 0.5
+            ? materials.goldPhysical
+            : (materialRoll < 0.75 ? materials.red : materials.signal);
+
+          mesh = new THREE.Mesh(
+            geometries.tubes[i % geometries.tubes.length],
+            material
+          );
+          baseScale = 0.7 + Math.random() * 0.8;
+        }
+
+        mainGroup.add(mesh);
+        particles.push(new Particle(mesh, {
+          type: 'ORNAMENT',
+          treeTarget,
+          baseScale
+        }));
+      }
+    }
+
+    function buildNetwork() {
+      const nodes = [];
+      const step = Math.max(1, Math.floor(particles.length / 130));
+
+      for (let i = 0; i < particles.length; i += step) {
+        nodes.push(particles[i]);
+      }
+
+      const connections = [];
+
+      for (let i = 0; i < nodes.length; i++) {
+        connections.push([nodes[i], nodes[(i + 1) % nodes.length]]);
+
+        if (i % 4 === 0) {
+          connections.push([nodes[i], nodes[(i + 7) % nodes.length]]);
+        }
+      }
+
+      const positions = new Float32Array(connections.length * 6);
+      const geometry = new THREE.BufferGeometry();
+      const positionAttribute = new THREE.BufferAttribute(positions, 3);
+      positionAttribute.setUsage(THREE.DynamicDrawUsage);
+      geometry.setAttribute('position', positionAttribute);
+
+      networkMaterial = new THREE.LineBasicMaterial({
+        color: 0x8fe9df,
+        transparent: true,
+        opacity: 0.2,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      network = new THREE.LineSegments(geometry, networkMaterial);
+      network.frustumCulled = false;
+      network.userData.connections = connections;
+
+      mainGroup.add(network);
+      updateNetworkGeometry();
+    }
+
+    function updateNetworkGeometry() {
+      if (!network) return;
+
+      const connections = network.userData.connections;
+      const array = network.geometry.attributes.position.array;
+
+      for (let i = 0; i < connections.length; i++) {
+        const [a, b] = connections[i];
+        const offset = i * 6;
+
+        array[offset] = a.mesh.position.x;
+        array[offset + 1] = a.mesh.position.y;
+        array[offset + 2] = a.mesh.position.z;
+        array[offset + 3] = b.mesh.position.x;
+        array[offset + 4] = b.mesh.position.y;
+        array[offset + 5] = b.mesh.position.z;
+      }
+
+      network.geometry.attributes.position.needsUpdate = true;
+    }
+
+    function buildDust() {
+      const positions = new Float32Array(DUST_COUNT * 3);
+      const colors = new Float32Array(DUST_COUNT * 3);
+      const palette = [
+        new THREE.Color(0xfceea7),
+        new THREE.Color(0x6fe7dd),
+        new THREE.Color(0xd4af37)
+      ];
+
+      for (let i = 0; i < DUST_COUNT; i++) {
+        const point = randomSpherePoint(14, 34);
+        positions[i * 3] = point.x;
+        positions[i * 3 + 1] = point.y * 0.8;
+        positions[i * 3 + 2] = point.z;
+
+        const roll = Math.random();
+        const color = palette[roll < 0.55 ? 0 : (roll < 0.8 ? 1 : 2)];
+        colors[i * 3] = color.r;
+        colors[i * 3 + 1] = color.g;
+        colors[i * 3 + 2] = color.b;
+      }
+
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const material = new THREE.PointsMaterial({
+        color: 0xffffff,
+        vertexColors: true,
+        size: 0.075,
+        sizeAttenuation: true,
+        transparent: true,
+        opacity: 0.68,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+
+      dust = new THREE.Points(geometry, material);
+      mainGroup.add(dust);
+    }
+
+    /* ============================================================
+       知识卡片墙
+       ============================================================ */
+    function createCardFrame(texture) {
+      const group = new THREE.Group();
+      const width = 1.6;
+      const height = 2.1;
+
+      // 金色卡片外框
+      const frame = new THREE.Mesh(
+        new THREE.BoxGeometry(width, height, 0.09),
+        materials.goldStandard
+      );
+      group.add(frame);
+
+      // 卡片图像
+      const cardMaterial = new THREE.MeshBasicMaterial({
+        map: texture,
+        toneMapped: false
+      });
+      const cardFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(width * 0.84, height * 0.86),
+        cardMaterial
+      );
+      cardFace.position.z = 0.055;
+      group.add(cardFace);
+
+      return group;
+    }
+
+    function addCardToScene(texture, { initial = false, treeTarget = null, label = '理论卡' } = {}) {
+      texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+      const group = createCardFrame(texture);
+      const target = treeTarget || spiralTarget(0.32 + Math.random() * 0.5, 1.0);
+
+      const particle = new Particle(group, {
+        type: 'CARD',
+        treeTarget: target,
+        baseScale: 1,
+        label
+      });
+
+      if (!initial) {
+        // 上传的案例从信息场飞入知识树
+        group.position.copy(particle.scatterTarget);
+      }
+
+      mainGroup.add(group);
+      particles.push(particle);
+      cards.push(particle);
+
+      return particle;
+    }
+
+    function buildKnowledgeCards() {
+      THEORIES.forEach((theory, index) => {
+        const texture = makeTheoryCardTexture(theory, index);
+        const treeTarget = spiralTarget(0.24 + index * 0.1, 1.02);
+
+        addCardToScene(texture, {
+          initial: true,
+          treeTarget,
+          label: theory.title
+        });
+      });
+    }
+
+    /* ============================================================
+       模式与手势
+       ============================================================ */
+    function setMode(mode) {
+      if (mode === STATE.mode) return;
+
+      STATE.mode = mode;
+
+      if (mode === MODES.FOCUS) {
+        STATE.focusCard = pickCard();
+
+        for (const particle of particles) {
+          particle.isFocus = particle === STATE.focusCard;
+        }
+      } else {
+        STATE.focusCard = null;
+
+        for (const particle of particles) {
+          particle.isFocus = false;
+        }
+      }
+
+      document.body.classList.toggle('is-focused', mode === MODES.FOCUS);
+      updateHud();
+    }
+
+    function pickCard() {
+      if (cards.length === 0) return null;
+
+      let card = cards[Math.floor(Math.random() * cards.length)];
+
+      if (cards.length > 1 && card === STATE.focusCard) {
+        card = cards[(cards.indexOf(card) + 1) % cards.length];
+      }
+
+      return card;
+    }
+
+    function updateHud() {
+      const label = document.getElementById('modeLabel');
+      if (!label) return;
+
+      if (STATE.mode === MODES.FOCUS) {
+        label.textContent = 'FOCUS · ' + (STATE.focusCard ? STATE.focusCard.label : '理论卡片');
+      } else if (STATE.mode === MODES.SCATTER) {
+        label.textContent = 'INFORMATION FIELD · 信息场';
+      } else {
+        label.textContent = 'KNOWLEDGE TREE · 知识树';
+      }
+    }
+
+    function classifyGesture(landmarks) {
+      // 用画面宽高比校正 x 轴，避免横纵归一化比例不同造成距离失真
+      const aspect = cvCanvas ? cvCanvas.width / cvCanvas.height : 4 / 3;
+      const dist = (a, b) => Math.hypot(
+        (a.x - b.x) * aspect,
+        a.y - b.y
+      );
+
+      const wrist = landmarks[0];
+      const thumbTip = landmarks[4];
+      const indexMcp = landmarks[5];
+      const indexTip = landmarks[8];
+      const middleMcp = landmarks[9];
+      const pinkyMcp = landmarks[17];
+      const fingertips = [landmarks[8], landmarks[12], landmarks[16], landmarks[20]];
+
+      // 手掌尺度：手离镜头越远，关键点距离越小；用比例值消除距离影响
+      const palmScale = Math.max(
+        (
+          dist(wrist, indexMcp) +
+          dist(wrist, middleMcp) +
+          dist(indexMcp, pinkyMcp)
+        ) / 3,
+        0.03
+      );
+
+      const pinchRatio = dist(thumbTip, indexTip) / palmScale;
+      const indexReach = dist(indexTip, wrist) / palmScale;
+
+      const averageTipDistance = fingertips.reduce((sum, tip) => (
+        sum + dist(tip, wrist)
+      ), 0) / fingertips.length;
+
+      const openRatio = averageTipDistance / palmScale;
+
+      // Pinch：拇指与食指足够近，且食指确实伸出，避免把握拳误判为捏合
+      if (pinchRatio < 0.42 && indexReach > 1.25) {
+        return 'PINCH';
+      }
+
+      // Fist：四指尖收向掌心
+      if (openRatio < 1.2) {
+        return 'FIST';
+      }
+
+      // Open Hand：四指展开
+      if (openRatio > 1.6) {
+        return 'OPEN';
+      }
+
+      return 'NONE';
+    }
+
+    function handleLandmarks(landmarks) {
+      const now = performance.now();
+      const hand = STATE.hand;
+
+      hand.active = true;
+      hand.landmarkSeenAt = now;
+
+      // 手掌中心
+      hand.palmX = landmarks[9].x;
+      hand.palmY = landmarks[9].y;
+
+      const gesture = classifyGesture(landmarks);
+
+      if (gesture === 'NONE') {
+        hand.name = 'NONE';
+        hand.candidate = 'NONE';
+        return;
+      }
+
+      if (gesture !== hand.candidate) {
+        hand.candidate = gesture;
+        hand.candidateSince = now;
+      }
+
+      // 连续稳定 120ms 才触发，过滤单帧抖动
+      const stable = now - hand.candidateSince >= 120;
+      const cooledDown = now - hand.lastSwitchAt >= 180;
+
+      if (!stable || !cooledDown || gesture === hand.name) return;
+
+      hand.name = gesture;
+      hand.lastSwitchAt = now;
+
+      if (gesture === 'PINCH') {
+        setMode(MODES.FOCUS);
+      } else if (gesture === 'FIST') {
+        setMode(MODES.TREE);
+      } else if (gesture === 'OPEN') {
+        // 聚焦时张开：卡片缩小并回到知识树；其他状态张开：散落为信息场
+        setMode(STATE.mode === MODES.FOCUS ? MODES.TREE : MODES.SCATTER);
+      }
+    }
+
+    function updateHandPose(dt) {
+      const hand = STATE.hand;
+      const handActive = hand.active &&
+        (performance.now() - hand.landmarkSeenAt < 500);
+
+      if (STATE.mode === MODES.FOCUS) {
+        // 聚焦时让画面回到正面，保证卡片居中
+        mainGroup.rotation.y = damp(mainGroup.rotation.y, 0, 4, dt);
+        mainGroup.rotation.x = damp(mainGroup.rotation.x, 0, 4, dt);
+        return;
+      }
+
+      if (handActive) {
+        // 手掌归一化坐标映射到根容器旋转
+        const targetY = (hand.palmX - 0.5) * Math.PI * 1.2;
+        const targetX = (hand.palmY - 0.5) * Math.PI * 0.4;
+
+        mainGroup.rotation.y = damp(mainGroup.rotation.y, targetY, 4, dt);
+        mainGroup.rotation.x = damp(mainGroup.rotation.x, targetX, 4, dt);
+      } else {
+        // 没有手时缓慢自转
+        mainGroup.rotation.y += dt * 0.1;
+        mainGroup.rotation.x = damp(mainGroup.rotation.x, 0, 2, dt);
+      }
+    }
+
+    /* ============================================================
+       MediaPipe 手势识别
+       ============================================================ */
+    async function initHandTracking() {
+      try {
+        const vision = await FilesetResolver.forVisionTasks(
+          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm'
+        );
+
+        const options = {
+          baseOptions: {
+            modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
+            delegate: 'GPU'
+          },
+          runningMode: 'VIDEO',
+          numHands: 1,
+          minHandDetectionConfidence: 0.5,
+          minHandPresenceConfidence: 0.5,
+          minTrackingConfidence: 0.5
+        };
+
+        try {
+          handLandmarker = await HandLandmarker.createFromOptions(vision, options);
+        } catch (gpuError) {
+          console.warn('GPU delegate unavailable, falling back to CPU.', gpuError);
+          options.baseOptions.delegate = 'CPU';
+          handLandmarker = await HandLandmarker.createFromOptions(vision, options);
+        }
+
+        STATE.hand.ready = true;
+      } catch (error) {
+        console.warn('Hand tracking initialization failed:', error);
+      }
+    }
+
+    async function initCamera() {
+      video = document.getElementById('video');
+      cvCanvas = document.getElementById('cvCanvas');
+      cvCtx = cvCanvas.getContext('2d', { willReadFrequently: true });
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            width: { ideal: 640 },
+            height: { ideal: 480 },
+            facingMode: 'user'
+          },
+          audio: false
+        });
+
+        video.srcObject = stream;
+        await video.play();
+        STATE.hand.cameraReady = true;
+      } catch (error) {
+        console.warn('Camera unavailable:', error);
+      }
+    }
+
+    function detectHands() {
+      if (!handLandmarker || !STATE.hand.cameraReady) return;
+      if (!video || video.readyState < 2) return;
+
+      const now = performance.now();
+      if (now - lastDetectAt < 50) return;
+      lastDetectAt = now;
+
+      // 镜像绘制，让手势方向符合直觉
+      cvCtx.save();
+      cvCtx.translate(cvCanvas.width, 0);
+      cvCtx.scale(-1, 1);
+      cvCtx.drawImage(video, 0, 0, cvCanvas.width, cvCanvas.height);
+      cvCtx.restore();
+
+      let result;
+
+      try {
+        result = handLandmarker.detectForVideo(cvCanvas, now);
+      } catch (error) {
+        return;
+      }
+
+      if (result && result.landmarks && result.landmarks.length > 0) {
+        handleLandmarks(result.landmarks[0]);
+      } else {
+        STATE.hand.active = false;
+        STATE.hand.name = 'NONE';
+      }
+    }
+
+    /* ============================================================
+       事件与 UI
+       ============================================================ */
+    function bindEvents() {
+      const uploadBtn = document.getElementById('uploadBtn');
+      const caseInput = document.getElementById('caseInput');
+
+      uploadBtn.addEventListener('click', () => caseInput.click());
+
+      caseInput.addEventListener('change', (event) => {
+        const files = Array.from(event.target.files || []);
+
+        for (const f of files) {
+          if (!f.type.startsWith('image/')) continue;
+
+          const label = (f.name || '案例图像')
+            .replace(/\.[^.]+$/, '')
+            .slice(0, 14) || '案例图像';
+
+          const reader = new FileReader();
+
+          reader.onload = (ev) => {
+            new THREE.TextureLoader().load(ev.target.result, (t) => {
+              t.colorSpace = THREE.SRGBColorSpace; // 关键：指定色彩空间
+              addCardToScene(t, { label });
+            });
+          };
+
+          reader.readAsDataURL(f);
+        }
+
+        caseInput.value = '';
+      });
+
+      window.addEventListener('keydown', (event) => {
+        if (event.key === 'h' || event.key === 'H') {
+          document.getElementById('ui').classList.toggle('ui-hidden');
+        }
+      });
+
+      window.addEventListener('resize', onResize);
+    }
+
+    function onResize() {
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(width, height);
+      composer.setSize(width, height);
+    }
+
+    function hideLoader() {
+      const loader = document.getElementById('loader');
+      if (!loader) return;
+
+      loader.classList.add('is-hidden');
+      window.setTimeout(() => loader.remove(), 1100);
+    }
+
+    /* ============================================================
+       渲染循环
+       ============================================================ */
+    function animate() {
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const time = clock.elapsedTime;
+
+      detectHands();
+      updateHandPose(dt);
+
+      for (const particle of particles) {
+        particle.update(dt, time, STATE.mode);
+      }
+
+      updateNetworkGeometry();
+
+      if (networkMaterial) {
+        const targetOpacity = STATE.mode === MODES.TREE
+          ? 0.2
+          : (STATE.mode === MODES.SCATTER ? 0.05 : 0.03);
+
+        networkMaterial.opacity = damp(networkMaterial.opacity, targetOpacity, 2.5, dt);
+      }
+
+      if (dust) {
+        dust.rotation.y += dt * 0.02;
+        dust.rotation.x = Math.sin(time * 0.06) * 0.04;
+      }
+
+      composer.render();
+    }
+  </script>
+</body>
+</html>
