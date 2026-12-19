@@ -1,0 +1,1129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#140f0c">
+<title>情绪胶片 · EmoReel</title>
+<style>
+:root{
+  --bg:#140f0c;
+  --bg-2:#1d1611;
+  --panel:#241a13;
+  --ink:#efe3d2;
+  --ink-dim:#a19079;
+  --amber:#d97b4a;
+  --amber-soft:#e8b87a;
+  --cold:#4a6fa5;
+  --line:rgba(232,184,122,.16);
+  --danger:#c0492f;
+  --radius:14px;
+  --tab-h:52px;
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;overflow:hidden}
+body{min-height:100dvh;min-height:100svh}
+img,svg,canvas{max-width:100%}
+button{font-family:inherit;color:inherit}
+.view{display:none;height:100dvh;height:100svh;flex-direction:column}
+.view.active{display:flex}
+
+/* ---------- 顶部 ---------- */
+header{padding:calc(var(--safe-t) + 14px) 18px 10px;flex:0 0 auto}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand h1{font-size:22px;letter-spacing:.14em;margin:0;font-weight:600}
+.brand .en{font-size:11px;letter-spacing:.32em;color:var(--amber-soft);text-transform:uppercase}
+.brand .dot{width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 12px var(--amber);align-self:center}
+
+/* Tab */
+.tabs{display:flex;gap:6px;margin-top:14px;background:rgba(0,0,0,.28);padding:4px;border-radius:12px}
+.tab{flex:1;text-align:center;padding:10px 4px;font-size:13px;letter-spacing:.1em;border-radius:9px;
+  color:var(--ink-dim);cursor:pointer;transition:.25s;user-select:none}
+.tab.active{background:linear-gradient(135deg,var(--amber),#b85f34);color:#fff;box-shadow:0 4px 16px rgba(217,123,74,.3)}
+
+/* ---------- 暗房 ---------- */
+.stage{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:8px 20px;min-height:0;position:relative;overflow:hidden}
+.stage-hint{font-size:12px;color:var(--ink-dim);letter-spacing:.12em;margin-bottom:14px;text-align:center;min-height:18px}
+
+/* 取景框：正在显影的胶片格 */
+.shutter-wrap{position:relative;width:min(300px,78vw);aspect-ratio:1/1.18;display:flex;align-items:center;justify-content:center}
+.preview-cell{position:relative;width:100%;height:100%;border-radius:6px;overflow:hidden;
+  background:linear-gradient(160deg,#2a1f17,#0d0907);border:1px solid var(--line);
+  box-shadow:0 18px 50px rgba(0,0,0,.6),inset 0 0 40px rgba(0,0,0,.45);
+  transition:filter .15s}
+.preview-cell .emotion-fill{position:absolute;inset:0;transition:background .2s,opacity .15s}
+.preview-cell.leaking .emotion-fill{opacity:calc(.55 + var(--press,.0)*.45)}
+
+/* 齿孔 */
+.perfs{position:absolute;left:0;right:0;height:16px;z-index:3;
+  background:repeating-linear-gradient(90deg,transparent 0 9px,rgba(6,4,3,.92) 9px 20px)}
+.perfs.top{top:0}.perfs.bottom{bottom:0}
+
+/* 颗粒滤镜层（SVG feTurbulence） */
+.grain{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.12;mix-blend-mode:overlay;
+  filter:url(#filmGrain)}
+
+/* 漏光 */
+.leak{position:absolute;z-index:2;pointer-events:none;opacity:0;mix-blend-mode:screen;
+  background:radial-gradient(ellipse at var(--lx,80%) var(--ly,15%),rgba(255,190,120,.95),rgba(255,120,60,.35) 32%,transparent 62%);
+  transition:opacity .15s}
+
+/* 快门同心圆组件：外进度环 + 内按钮，圆心严格重合 */
+.shutter-assembly{position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:124px;height:124px;display:flex;align-items:center;justify-content:center}
+.shutter-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
+.shutter-ring circle{fill:none;stroke-width:4;stroke-linecap:round}
+.ring-track{stroke:rgba(255,255,255,.16)}
+.ring-progress{stroke:var(--amber-soft);stroke-dasharray:289.03;stroke-dashoffset:289.03;transition:stroke-dashoffset .06s linear}
+.shutter-btn{position:relative;z-index:2;width:82px;height:82px;border-radius:50%;border:none;cursor:pointer;
+  background:radial-gradient(circle at 35% 30%,#f0c28c,var(--amber));
+  box-shadow:0 6px 22px rgba(0,0,0,.55),0 0 0 5px rgba(217,123,74,.18);
+  display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;transition:transform .1s}
+.shutter-btn:active{transform:scale(.95)}
+.shutter-label{font-size:10px;letter-spacing:.14em;color:#4a2510;font-weight:700;pointer-events:none}
+
+/* 显影完成闪光 */
+.flash{position:absolute;inset:0;z-index:6;background:#fff;opacity:0;pointer-events:none;border-radius:6px}
+.flash.go{animation:flashAnim .45s ease-out}
+@keyframes flashAnim{0%{opacity:.9}100%{opacity:0}}
+/* 曝光完成粒子层 */
+.fx-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:7;pointer-events:none}
+
+/* 控件区 */
+.controls{flex:0 0 auto;padding:6px 20px calc(18px + var(--safe-b));display:flex;flex-direction:column;gap:14px}
+.field-label{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-dim);letter-spacing:.1em;margin-bottom:8px}
+.field-label b{color:var(--amber-soft);font-weight:600}
+
+/* 色温条 */
+.temp-bar{position:relative;height:34px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.temp-gradient{position:absolute;inset:0;
+  background:linear-gradient(90deg,#3d5a86 0%,#6d7f95 22%,#b8a99a 50%,#d99b5a 76%,#c0492f 100%)}
+.temp-thumb{position:absolute;top:-3px;width:14px;height:40px;border-radius:5px;background:#fff;
+  box-shadow:0 2px 8px rgba(0,0,0,.6);transform:translateX(-50%);pointer-events:none;transition:left .05s}
+input[type=range].temp-input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+
+.row{display:flex;gap:12px;align-items:center}
+.chip{flex:1;padding:13px 8px;text-align:center;font-size:12px;letter-spacing:.08em;border:1px solid var(--line);
+  border-radius:11px;background:rgba(255,255,255,.02);color:var(--ink-dim);cursor:pointer;transition:.2s;min-height:44px}
+.chip.on{border-color:var(--amber);background:rgba(217,123,74,.14);color:var(--amber-soft)}
+.chip.photo-on{border-color:#7fa9c4;background:rgba(127,169,196,.14);color:#bcd8ea}
+
+/* 照片底图（叠在情绪色之上） */
+.photo-layer{position:absolute;inset:0;background-size:cover;background-position:center;z-index:1}
+.photo-tint{position:absolute;inset:0;z-index:1;mix-blend-mode:multiply;opacity:.42}
+.photo-icon{position:absolute;top:64px;right:10px;z-index:4;width:16px;height:16px;opacity:.95}
+.photo-icon rect{fill:none;stroke:#fff;stroke-width:1.6}
+.photo-icon circle{fill:none;stroke:#fff;stroke-width:1.6}
+.detail-photo{border-radius:8px}
+
+/* 拍照浮层 */
+.camera-backdrop{position:fixed;inset:0;z-index:80;background:#000;display:none;flex-direction:column}
+.camera-backdrop.show{display:flex}
+.camera-top{padding:calc(var(--safe-t) + 18px) 18px 10px;display:flex;justify-content:space-between;align-items:center;
+  color:var(--ink);font-size:13px;letter-spacing:.1em}
+.camera-close{border:none;background:rgba(255,255,255,.12);width:38px;height:38px;border-radius:50%;
+  color:#fff;font-size:20px;cursor:pointer}
+.camera-view{flex:1 1 auto;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.camera-view video{width:100%;height:100%;object-fit:cover}
+.camera-frame{position:absolute;inset:14% 8%;border:1px solid rgba(232,184,122,.5);border-radius:8px;pointer-events:none}
+.camera-frame::before,.camera-frame::after{content:"";position:absolute;width:18px;height:18px;border-color:var(--amber-soft);border-style:solid}
+.camera-frame::before{top:-1px;left:-1px;border-width:2px 0 0 2px}
+.camera-frame::after{bottom:-1px;right:-1px;border-width:0 2px 2px 0}
+.camera-bottom{flex:0 0 auto;padding:18px 20px calc(30px + var(--safe-b));display:flex;
+  align-items:center;justify-content:center;gap:30px;background:#000}
+.cam-capture{width:74px;height:74px;border-radius:50%;border:4px solid #fff;background:transparent;cursor:pointer;
+  position:relative;box-shadow:0 0 0 2px rgba(217,123,74,.6)}
+.cam-capture::after{content:"";position:absolute;inset:5px;border-radius:50%;background:#fff;transition:transform .1s}
+.cam-capture:active::after{transform:scale(.85)}
+.camera-msg{font-size:12px;color:var(--ink-dim);letter-spacing:.08em;text-align:center;padding:0 20px 12px}
+
+/* 录音浮层 */
+.sound-backdrop{position:fixed;inset:0;z-index:80;background:rgba(8,6,5,.97);display:none;
+  flex-direction:column;align-items:center;justify-content:center;padding:24px}
+.sound-backdrop.show{display:flex}
+.sound-backdrop .sound-close{position:absolute;top:calc(var(--safe-t) + 18px);right:18px;border:none;
+  background:rgba(255,255,255,.12);width:38px;height:38px;border-radius:50%;color:#fff;font-size:20px;cursor:pointer}
+.sound-title{font-size:13px;letter-spacing:.16em;color:var(--amber-soft);margin-bottom:30px}
+.rec-orb{width:150px;height:150px;border-radius:50%;position:relative;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 38% 32%,#3a2b20,#1a120c);border:1px solid var(--line);
+  box-shadow:0 0 0 0 rgba(217,123,74,.35);transition:box-shadow .3s}
+.rec-orb.recording{animation:recPulse 1.4s ease-in-out infinite}
+@keyframes recPulse{0%,100%{box-shadow:0 0 0 0 rgba(217,123,74,.32)}50%{box-shadow:0 0 0 22px rgba(217,123,74,0)}}
+.rec-ring{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);transform:rotate(-90deg)}
+.rec-ring circle{fill:none;stroke-width:4;stroke-linecap:round}
+.rec-track{stroke:rgba(255,255,255,.12)}
+.rec-progress{stroke:var(--amber-soft);stroke-dasharray:289.03;stroke-dashoffset:289.03;transition:stroke-dashoffset .1s linear}
+.rec-num{font-size:40px;font-weight:300;color:var(--ink);letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.rec-num small{font-size:14px;color:var(--ink-dim);display:block;text-align:center;margin-top:4px;letter-spacing:.1em}
+.dur-row{display:flex;gap:10px;margin-top:34px}
+.dur-btn{min-width:62px;padding:12px 16px;border:1px solid var(--line);border-radius:11px;
+  background:rgba(255,255,255,.03);color:var(--ink-dim);font-size:14px;cursor:pointer;min-height:44px;transition:.2s}
+.dur-btn.on{border-color:var(--amber);background:rgba(217,123,74,.16);color:var(--amber-soft);font-weight:700}
+.dur-btn:disabled{opacity:.4;cursor:default}
+.rec-hint{font-size:11px;color:var(--ink-dim);letter-spacing:.08em;margin-top:22px;text-align:center;min-height:16px}
+.tag-input{flex:1;min-width:0;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:11px;
+  padding:13px 14px;font-size:16px;color:var(--ink);outline:none;height:44px}
+.tag-input::placeholder{color:#6f6150}
+/* 文字记录输入区 */
+.note-area{width:100%;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:11px;
+  padding:11px 14px;font-size:16px;color:var(--ink);outline:none;resize:none;height:60px;line-height:1.5;
+  font-family:inherit;transition:border-color .2s}
+.note-area::placeholder{color:#6f6150}
+.note-area:focus{border-color:var(--amber)}
+.primary-btn{padding:13px 16px;border:none;border-radius:11px;background:var(--amber);color:#2a1206;
+  font-weight:700;font-size:13px;letter-spacing:.08em;cursor:pointer;min-height:44px}
+.primary-btn:disabled{opacity:.4;cursor:default}
+
+/* ---------- 卷轴 ---------- */
+.reel-stage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.reel-meta{padding:2px 20px 8px;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--ink-dim);letter-spacing:.1em}
+.reel-meta b{color:var(--amber-soft)}
+.film-strip{flex:1 1 auto;display:flex;align-items:center;gap:12px;padding:14px 6vw;overflow-x:auto;overflow-y:hidden;
+  scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;min-height:0}
+.film-strip::-webkit-scrollbar{display:none}
+.film-strip.overview{perspective:none}
+.film-cell{flex:0 0 auto;width:min(190px,52vw);height:min(250px,64vh);scroll-snap-align:center;position:relative;
+  border-radius:6px;overflow:hidden;cursor:pointer;border:1px solid var(--line);
+  background:#0d0907;box-shadow:0 12px 30px rgba(0,0,0,.5);transition:transform .25s,box-shadow .25s;
+  transform:perspective(700px) rotateY(var(--tilt,0deg)) scale(var(--scale,1))}
+.film-strip.overview .film-cell{--tilt:0deg!important;--scale:.82!important}
+.film-cell:active{box-shadow:0 16px 40px rgba(0,0,0,.7)}
+.film-cell .emotion-fill{position:absolute;inset:0}
+.film-cell .grain{opacity:.14;z-index:2}
+.film-cell .leak{opacity:.45;z-index:2}
+.cell-time{position:absolute;top:22px;left:10px;z-index:4;font-size:10px;color:#fff;
+  text-shadow:0 1px 4px #000;letter-spacing:.05em;background:rgba(0,0,0,.35);padding:3px 7px;border-radius:5px}
+.cell-tag{position:absolute;bottom:24px;left:10px;right:10px;z-index:4;font-size:13px;color:#fff;
+  text-shadow:0 1px 5px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wave-icon{position:absolute;top:22px;right:10px;z-index:4;width:20px;height:16px;opacity:.9}
+.wave-icon rect{fill:#fff}
+.note-icon{position:absolute;top:44px;right:10px;z-index:4;width:16px;height:16px;opacity:.9}
+.note-icon rect{fill:none;stroke:#fff;stroke-width:1.6}
+.undeveloped{position:absolute;inset:0;z-index:5;background:rgba(10,7,5,.62);backdrop-filter:blur(2px);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;color:var(--amber-soft);font-size:11px;letter-spacing:.1em;border:2px dashed rgba(232,184,122,.5)}
+.undeveloped .film-icon{font-size:26px}
+
+/* 左滑删除 */
+.cell-inner{position:absolute;inset:0;z-index:2;transition:transform .22s;background:#0d0907}
+.cell-inner.slide{transform:translateX(-84px)}
+.delete-btn{position:absolute;top:0;right:0;width:84px;height:100%;z-index:1;border:none;
+  background:var(--danger);color:#fff;font-size:13px;letter-spacing:.1em;cursor:pointer}
+
+/* 空状态 */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:18px;color:var(--ink-dim);text-align:center;padding:30px}
+.empty-art{width:120px;height:150px;border-radius:6px;position:relative;border:1px dashed rgba(232,184,122,.35);
+  background:repeating-linear-gradient(90deg,transparent 0 9px,rgba(232,184,122,.12) 9px 20px);
+  display:flex;align-items:center;justify-content:center}
+.empty-art span{font-size:40px;opacity:.5}
+.empty p{font-size:13px;letter-spacing:.1em;margin:0}
+.empty small{font-size:11px;opacity:.7}
+
+/* ---------- 详情浮层 ---------- */
+.detail-backdrop{position:fixed;inset:0;z-index:40;background:rgba(6,4,3,.86);display:none;
+  align-items:center;justify-content:center;padding:22px;opacity:0;transition:opacity .25s}
+.detail-backdrop.show{display:flex;opacity:1}
+.detail-card{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  padding:18px;box-shadow:0 24px 70px rgba(0,0,0,.8);transform:translateY(12px);transition:transform .3s}
+.detail-backdrop.show .detail-card{transform:translateY(0)}
+.detail-visual{width:100%;height:220px;border-radius:8px;position:relative;overflow:hidden;margin-bottom:16px}
+.detail-visual .emotion-fill{position:absolute;inset:0}
+.detail-visual .grain{opacity:.16}.detail-visual .leak{opacity:.55}
+.detail-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.detail-head h3{margin:0;font-size:16px;letter-spacing:.08em}
+.detail-close{border:none;background:rgba(255,255,255,.08);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:18px;color:var(--ink)}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.detail-item{background:rgba(0,0,0,.22);border-radius:10px;padding:12px}
+.detail-item .k{font-size:10px;color:var(--ink-dim);letter-spacing:.12em;margin-bottom:5px}
+.detail-item .v{font-size:14px;color:var(--ink)}
+.play-sound{width:100%;padding:14px;border:none;border-radius:11px;background:linear-gradient(135deg,var(--amber),#b85f34);
+  color:#fff;font-weight:700;font-size:13px;letter-spacing:.1em;cursor:pointer;min-height:44px}
+.play-sound:disabled{opacity:.35;cursor:default}
+.delete-film-btn{width:100%;padding:12px;margin-top:10px;border:1px solid rgba(192,73,47,.5);border-radius:11px;
+  background:transparent;color:#d9806c;font-size:12px;letter-spacing:.1em;cursor:pointer;min-height:44px;transition:.2s}
+.delete-film-btn:hover{background:rgba(192,73,47,.14)}
+.detail-note{font-size:11px;color:var(--ink-dim);text-align:center;margin-top:12px;line-height:1.6}
+/* 详情中的文字记录卡 */
+.detail-memo{background:rgba(0,0,0,.22);border-left:2px solid var(--amber-soft);border-radius:4px 10px 10px 4px;
+  padding:11px 13px;margin-bottom:14px}
+.detail-memo .k{font-size:10px;color:var(--amber-soft);letter-spacing:.12em;margin-bottom:6px}
+.detail-memo .m{font-size:13px;color:var(--ink);line-height:1.65;white-space:pre-wrap;overflow-wrap:break-word;max-height:110px;overflow-y:auto}
+
+/* ---------- 底部状态栏 ---------- */
+.statusbar{position:fixed;left:0;right:0;bottom:0;z-index:60;pointer-events:none;
+  display:flex;justify-content:center;padding:0 16px calc(14px + var(--safe-b))}
+.statusbar-inner{pointer-events:auto;max-width:560px;width:100%;background:rgba(36,26,19,.96);
+  border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:12px;letter-spacing:.06em;
+  display:flex;align-items:center;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.6);
+  transform:translateY(150%);opacity:0;transition:.3s}
+.statusbar-inner.show{transform:translateY(0);opacity:1}
+.statusbar-inner .msg{flex:1;color:var(--ink)}
+.statusbar-inner .act{color:var(--amber-soft);font-weight:700;cursor:pointer;white-space:nowrap}
+
+/* 顶部提示条（权限/离线） */
+.banner{flex:0 0 auto;background:rgba(217,123,74,.16);border-bottom:1px solid var(--line);
+  color:var(--amber-soft);font-size:11px;letter-spacing:.06em;padding:8px 18px;text-align:center;display:none}
+.banner.show{display:block}
+
+/* SVG 滤镜定义 */
+.svg-defs{position:absolute;width:0;height:0;overflow:hidden}
+</style>
+</head>
+<body>
+
+<!-- 颗粒滤镜 -->
+<svg class="svg-defs" aria-hidden="true">
+  <filter id="filmGrain">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch" result="noise"/>
+    <feColorMatrix type="saturate" values="0" in="noise"/>
+  </filter>
+</svg>
+
+<!-- ============ 暗房视图 ============ -->
+<section class="view active" id="view-darkroom">
+  <header>
+    <div class="brand">
+      <span class="dot"></span>
+      <h1>情绪胶片</h1>
+      <span class="en">EmoReel</span>
+    </div>
+    <div class="tabs">
+      <div class="tab active" data-view="view-darkroom">暗房 · 记录</div>
+      <div class="tab" data-view="view-reel">卷轴 · 回看 <span id="reelCount"></span></div>
+    </div>
+  </header>
+  <div class="banner" id="banner"></div>
+
+  <div class="stage">
+    <div class="stage-hint" id="stageHint">滑动色温，长按快门曝光 2 秒</div>
+    <div class="shutter-wrap">
+      <div class="preview-cell leaking" id="previewCell" style="--press:0">
+        <div class="emotion-fill" id="previewFill"></div>
+        <div class="leak" id="previewLeak"></div>
+        <div class="grain"></div>
+        <div class="perfs top"></div>
+        <div class="perfs bottom"></div>
+        <div class="flash" id="flash"></div>
+      </div>
+      <div class="shutter-assembly">
+        <svg class="shutter-ring" viewBox="0 0 100 100">
+          <circle class="ring-track" cx="50" cy="50" r="46"/>
+          <circle class="ring-progress" id="ringProgress" cx="50" cy="50" r="46"/>
+        </svg>
+        <button class="shutter-btn" id="shutterBtn" aria-label="长按曝光">
+          <span class="shutter-label">曝光</span>
+        </button>
+      </div>
+      <canvas class="fx-canvas" id="fxCanvas"></canvas>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div>
+      <div class="field-label"><span>情绪色温 / COLOR TEMP</span><b id="tempLabel">中性</b></div>
+      <div class="temp-bar">
+        <div class="temp-gradient"></div>
+        <div class="temp-thumb" id="tempThumb"></div>
+        <input type="range" class="temp-input" id="tempInput" min="0" max="100" value="50">
+      </div>
+    </div>
+    <div class="row">
+      <input class="tag-input" id="tagInput" type="text" maxlength="12" placeholder="一个词标签（选填）">
+      <button class="chip" id="soundChip" title="采样环境声（3/4/5 秒可选）">🎙 声音</button>
+      <button class="chip" id="photoChip" title="拍摄一张照片">📷 拍照</button>
+    </div>
+    <div>
+      <div class="field-label"><span>文字记录 / NOTE</span><b id="noteCount">0 / 140</b></div>
+      <textarea class="note-area" id="noteInput" maxlength="140" placeholder="发生了什么？用一两句话记下（选填）"></textarea>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 卷轴视图 ============ -->
+<section class="view" id="view-reel">
+  <header>
+    <div class="brand">
+      <span class="dot"></span>
+      <h1>情绪胶片</h1>
+      <span class="en">EmoReel</span>
+    </div>
+    <div class="tabs">
+      <div class="tab" data-view="view-darkroom">暗房 · 记录</div>
+      <div class="tab active" data-view="view-reel">卷轴 · 回看 <span id="reelCount2"></span></div>
+    </div>
+  </header>
+  <div class="reel-stage">
+    <div class="reel-meta">
+      <span>拖动回看 · 点击详情 · 左滑删除</span>
+      <span id="viewModeLabel">单格视图</span>
+    </div>
+    <div class="film-strip" id="filmStrip"></div>
+  </div>
+</section>
+
+<!-- ============ 详情浮层 ============ -->
+<div class="detail-backdrop" id="detailBackdrop">
+  <div class="detail-card">
+    <div class="detail-visual" id="detailVisual">
+      <div class="emotion-fill" id="detailFill"></div>
+      <div class="photo-layer detail-photo" id="detailPhoto" hidden></div>
+      <div class="photo-tint" id="detailTint" hidden></div>
+      <div class="leak"></div>
+      <div class="grain"></div>
+      <div class="perfs top"></div>
+      <div class="perfs bottom"></div>
+    </div>
+    <div class="detail-head">
+      <h3 id="detailTime">—</h3>
+      <button class="detail-close" id="detailClose">×</button>
+    </div>
+    <div class="detail-grid">
+      <div class="detail-item"><div class="k">情绪基调</div><div class="v" id="detailTemp">—</div></div>
+      <div class="detail-item"><div class="k">曝光强度</div><div class="v" id="detailIntensity">—</div></div>
+      <div class="detail-item"><div class="k">标签</div><div class="v" id="detailTag">—</div></div>
+      <div class="detail-item"><div class="k">媒体</div><div class="v" id="detailSound">—</div></div>
+    </div>
+    <div class="detail-memo" id="detailMemo" hidden>
+      <div class="k">当时的记录</div>
+      <div class="m" id="detailMemoText"></div>
+    </div>
+    <button class="play-sound" id="playSound">▶ 播放当时的声音</button>
+    <button class="delete-film-btn" id="deleteFilmBtn">删除这格胶片</button>
+    <div class="detail-note" id="detailNote"></div>
+  </div>
+</div>
+
+<!-- ============ 录音浮层 ============ -->
+<div class="sound-backdrop" id="soundBackdrop">
+  <button class="sound-close" id="soundClose">×</button>
+  <div class="sound-title">采样环境声 · RECORD</div>
+  <div class="rec-orb" id="recOrb">
+    <svg class="rec-ring" viewBox="0 0 100 100">
+      <circle class="rec-track" cx="50" cy="50" r="46"/>
+      <circle class="rec-progress" id="recProgress" cx="50" cy="50" r="46"/>
+    </svg>
+    <div class="rec-num" id="recNum">4<small>秒</small></div>
+  </div>
+  <div class="dur-row" id="durRow">
+    <button class="dur-btn" data-sec="3">3 秒</button>
+    <button class="dur-btn on" data-sec="4">4 秒</button>
+    <button class="dur-btn" data-sec="5">5 秒</button>
+  </div>
+  <div class="rec-hint" id="recHint">选择时长，轻点中央开始录音</div>
+</div>
+
+<!-- ============ 拍照浮层 ============ -->
+<div class="camera-backdrop" id="cameraBackdrop">
+  <div class="camera-top">
+    <span>拍摄此刻 · CAMERA</span>
+    <button class="camera-close" id="cameraClose">×</button>
+  </div>
+  <div class="camera-view">
+    <video id="cameraVideo" autoplay playsinline muted></video>
+    <div class="camera-frame"></div>
+  </div>
+  <div class="camera-msg" id="cameraMsg">对准想记录的一刻，轻点快门</div>
+  <div class="camera-bottom">
+    <button class="cam-capture" id="camCapture" aria-label="拍照"></button>
+  </div>
+</div>
+
+<!-- 底部状态/撤销栏 -->
+<div class="statusbar"><div class="statusbar-inner" id="statusbar">
+  <span class="msg" id="statusMsg"></span>
+  <span class="act" id="statusAct" hidden>撤销</span>
+</div></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ================= 常量与状态 ================= */
+var KEY = "emoreel.films.v1";
+var EXPOSURE_MS = 2000;
+var films = [];
+var currentTemp = 50;
+var wantSound = false;
+var pendingAudio = null;      // 本次待曝光的音频 base64
+var pendingAudioSec = 0;      // 本次待曝光的音频时长（秒）
+var pendingPhoto = null;      // 本次待曝光的照片 base64（压缩后 JPEG）
+var pressing = false;
+var pressStart = 0;
+var pressRaf = null;
+var pressProgress = 0;        // 0..1
+var statusTimer = null;
+var undoData = null, undoTimer = null;
+
+var el = function(id){ return document.getElementById(id); };
+
+/* ================= 色温映射 ================= */
+function tempToColor(t){
+  // t:0 冷 -> 50 中性 -> 100 暖
+  var stops = [
+    {p:0,   c:[61,90,134]},
+    {p:25,  c:[109,127,149]},
+    {p:50,  c:[184,169,154]},
+    {p:75,  c:[217,155,90]},
+    {p:100, c:[192,73,47]}
+  ];
+  var a=stops[0], b=stops[stops.length-1];
+  for(var i=0;i<stops.length-1;i++){
+    if(t>=stops[i].p && t<=stops[i+1].p){ a=stops[i]; b=stops[i+1]; break; }
+  }
+  var r=(t-a.p)/(b.p-a.p||1);
+  var rgb=a.c.map(function(v,i){ return Math.round(v+(b.c[i]-v)*r); });
+  return rgb;
+}
+function colorCss(rgb,sat,light){
+  // sat:0..1 强度影响饱和度, light:亮度基准
+  var avg=(rgb[0]+rgb[1]+rgb[2])/3;
+  var c=rgb.map(function(v){ return Math.round(avg+(v-avg)*(0.4+sat*0.9)); });
+  c=c.map(function(v){ return Math.max(0,Math.min(255,Math.round(v*light))); });
+  return "rgb("+c[0]+","+c[1]+","+c[2]+")";
+}
+function tempName(t){
+  if(t<20) return "清冷";
+  if(t<40) return "微凉";
+  if(t<62) return "平静";
+  if(t<82) return "温暖";
+  return "炽烈";
+}
+
+/* ================= 数据层（localStorage） ================= */
+function loadFilms(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    films = raw ? JSON.parse(raw) : [];
+    if(!Array.isArray(films)) films=[];
+  }catch(e){ films=[]; }
+}
+function saveFilms(){
+  try{ localStorage.setItem(KEY, JSON.stringify(films)); }
+  catch(e){ showStatus("存储空间不足，本次未能保存", false); }
+}
+
+/* ================= 提示条 ================= */
+function showStatus(msg, undo){
+  var bar=el("statusbar"), m=el("statusMsg"), a=el("statusAct");
+  m.textContent=msg;
+  a.hidden=!undo;
+  bar.classList.add("show");
+  clearTimeout(statusTimer);
+  statusTimer=setTimeout(function(){ bar.classList.remove("show"); }, undo?10000:3200);
+}
+function showBanner(msg){
+  var b=el("banner");
+  if(msg){ b.textContent=msg; b.classList.add("show"); }
+  else b.classList.remove("show");
+}
+
+/* ================= 视图切换 ================= */
+function switchView(id){
+  var views=document.querySelectorAll(".view");
+  for(var i=0;i<views.length;i++) views[i].classList.toggle("active", views[i].id===id);
+  var tabs=document.querySelectorAll(".tab");
+  for(var j=0;j<tabs.length;j++) tabs[j].classList.toggle("active", tabs[j].getAttribute("data-view")===id);
+  if(id==="view-reel"){ renderReel(); try{ Gyro.detach(); }catch(e){} }
+  else { try{ Gyro.attach(); }catch(e){} }
+}
+Array.prototype.forEach.call(document.querySelectorAll(".tab"), function(t){
+  t.addEventListener("click", function(){ switchView(t.getAttribute("data-view")); });
+});
+
+/* ================= 色温控件 ================= */
+function updateTempUI(){
+  var t=currentTemp;
+  el("tempThumb").style.left=t+"%";
+  el("tempLabel").textContent=tempName(t);
+  var rgb=tempToColor(t);
+  el("previewFill").style.background=colorCss(rgb, 0.35+pressProgress*0.6, 0.55+pressProgress*0.35);
+}
+el("tempInput").addEventListener("input", function(e){
+  currentTemp = +e.target.value;
+  updateTempUI();
+});
+
+/* ================= 文字记录计数 ================= */
+el("noteInput").addEventListener("input", function(e){
+  var n=e.target.value.length;
+  el("noteCount").textContent = n + " / 140";
+  el("noteCount").style.color = n >= 140 ? "var(--danger)" : "";
+});
+
+/* ================= 环境声采样 ================= */
+var audioCtx=null, mediaRecorder=null;
+function ensureAudioCtx(){
+  if(!audioCtx){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(AC) audioCtx = new AC();
+  }
+  return audioCtx;
+}
+// 合成快门声
+function playShutterSound(){
+  var ctx=ensureAudioCtx(); if(!ctx) return;
+  try{
+    if(ctx.state==="suspended") ctx.resume();
+    var dur=0.09, rate=ctx.sampleRate, buf=ctx.createBuffer(1, (rate*dur)|0, rate);
+    var d=buf.getChannelData(0);
+    for(var i=0;i<d.length;i++){ d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3); }
+    var src=ctx.createBufferSource(); src.buffer=buf;
+    var filt=ctx.createBiquadFilter(); filt.type="bandpass"; filt.frequency.value=1800; filt.Q.value=0.7;
+    var g=ctx.createGain(); g.gain.value=0.5;
+    src.connect(filt).connect(g).connect(ctx.destination); src.start();
+  }catch(e){}
+}
+// 采样 N 秒环境声 -> base64，带实时进度回调
+function sampleAmbient(seconds, onTick, cb){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder){
+    cb(null,"unsupported"); return;
+  }
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+    var chunks=[];
+    try{
+      mediaRecorder=new MediaRecorder(stream);
+    }catch(e){ stream.getTracks().forEach(function(t){t.stop();}); cb(null,"unsupported"); return; }
+    mediaRecorder.ondataavailable=function(ev){ if(ev.data.size) chunks.push(ev.data); };
+    mediaRecorder.onstop=function(){
+      stream.getTracks().forEach(function(t){t.stop();});
+      var blob=new Blob(chunks,{type:chunks[0]?chunks[0].type:"audio/webm"});
+      var reader=new FileReader();
+      reader.onloadend=function(){ cb(String(reader.result).split(",")[1]||null,null); };
+      reader.readAsDataURL(blob);
+    };
+    mediaRecorder.start();
+    var totalMs=seconds*1000, start=performance.now(), tickRaf=null;
+    function tick(){
+      var elapsed=performance.now()-start;
+      var remain=Math.max(0,seconds-elapsed/1000);
+      if(onTick) onTick(remain, elapsed/totalMs);
+      if(elapsed>=totalMs){ if(tickRaf)cancelAnimationFrame(tickRaf); try{mediaRecorder.stop();}catch(e){} return; }
+      tickRaf=requestAnimationFrame(tick);
+    }
+    tick();
+  }).catch(function(){ cb(null,"denied"); });
+}
+
+/* ---- 录音浮层交互 ---- */
+var selectedSec=4, recordingSound=false;
+var REC_C=2*Math.PI*46;
+var recProgress=el("recProgress");
+recProgress.style.strokeDasharray=REC_C; recProgress.style.strokeDashoffset=REC_C;
+
+Array.prototype.forEach.call(document.querySelectorAll(".dur-btn"), function(b){
+  b.addEventListener("click", function(){
+    if(recordingSound) return;
+    selectedSec=+b.getAttribute("data-sec");
+    Array.prototype.forEach.call(document.querySelectorAll(".dur-btn"), function(x){ x.classList.toggle("on",x===b); });
+    el("recNum").innerHTML=selectedSec+"<small>秒</small>";
+    recProgress.style.strokeDashoffset=REC_C;
+  });
+});
+// 点击中央 orb 开始/停止录音
+el("recOrb").addEventListener("click", function(){
+  if(recordingSound) return;
+  recordingSound=true;
+  el("recHint").textContent="正在录音…";
+  el("recOrb").classList.add("recording");
+  Array.prototype.forEach.call(document.querySelectorAll(".dur-btn"), function(x){ x.disabled=true; });
+  sampleAmbient(selectedSec, function(remain, ratio){
+    el("recNum").innerHTML=Math.ceil(remain)+"<small>秒</small>";
+    recProgress.style.strokeDashoffset=REC_C*(1-Math.min(1,ratio));
+  }, function(data, err){
+    recordingSound=false;
+    el("recOrb").classList.remove("recording");
+    Array.prototype.forEach.call(document.querySelectorAll(".dur-btn"), function(x){ x.disabled=false; });
+    closeSoundPanel();
+    if(data){
+      pendingAudio=data; pendingAudioSec=selectedSec; wantSound=true;
+      el("soundChip").classList.add("on");
+      el("soundChip").textContent="✓ "+selectedSec+"秒";
+      showStatus("✓ 已采样 "+selectedSec+" 秒环境声", false);
+    }else{
+      wantSound=false; pendingAudio=null; pendingAudioSec=0;
+      el("soundChip").classList.remove("on"); el("soundChip").textContent="🎙 声音";
+      showBanner(err==="denied" ? "麦克风已拒绝，已降级为纯色温记录" : "当前环境不支持录音，已降级为纯色温记录");
+      setTimeout(function(){showBanner("");}, 3500);
+    }
+  });
+});
+function openSoundPanel(){
+  el("soundBackdrop").classList.add("show");
+  el("recHint").textContent="选择时长，轻点中央开始录音";
+  el("recNum").innerHTML=selectedSec+"<small>秒</small>";
+  recProgress.style.strokeDashoffset=REC_C;
+}
+function closeSoundPanel(){
+  el("soundBackdrop").classList.remove("show");
+  if(recordingSound && mediaRecorder){ try{mediaRecorder.stop();}catch(e){} recordingSound=false; }
+  el("recOrb").classList.remove("recording");
+  Array.prototype.forEach.call(document.querySelectorAll(".dur-btn"), function(x){ x.disabled=false; });
+}
+el("soundClose").addEventListener("click", closeSoundPanel);
+el("soundChip").addEventListener("click", function(){
+  if(wantSound && pendingAudio){
+    // 已采样：点击移除
+    wantSound=false; pendingAudio=null; pendingAudioSec=0;
+    el("soundChip").classList.remove("on"); el("soundChip").textContent="🎙 声音";
+  }else openSoundPanel();
+});
+
+/* ================= 拍照记录 ================= */
+var camStream=null;
+function openCamera(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    showBanner("当前环境不支持拍照，已降级为纯色温记录");
+    setTimeout(function(){showBanner("");},3500);
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1280},height:{ideal:960}},audio:false})
+  .then(function(stream){
+    camStream=stream;
+    var v=el("cameraVideo");
+    v.srcObject=stream;
+    el("cameraBackdrop").classList.add("show");
+    el("cameraMsg").textContent="对准想记录的一刻，轻点快门";
+    v.play().catch(function(){});
+  }).catch(function(){
+    showBanner("相机已拒绝或不可用，已降级为纯色温记录");
+    setTimeout(function(){showBanner("");},3500);
+  });
+}
+function closeCamera(){
+  el("cameraBackdrop").classList.remove("show");
+  if(camStream){ camStream.getTracks().forEach(function(t){t.stop();}); camStream=null; }
+  el("cameraVideo").srcObject=null;
+}
+function capturePhoto(){
+  var v=el("cameraVideo");
+  if(!v.videoWidth){ el("cameraMsg").textContent="相机还没准备好，请稍候"; return; }
+  var maxSide=1000, scale=Math.min(1, maxSide/Math.max(v.videoWidth,v.videoHeight));
+  var w=Math.round(v.videoWidth*scale), h=Math.round(v.videoHeight*scale);
+  var c=document.createElement("canvas"); c.width=w; c.height=h;
+  var ctx=c.getContext("2d");
+  ctx.drawImage(v,0,0,w,h);
+  // 压缩为 JPEG，控制体积以适应 localStorage
+  var data=c.toDataURL("image/jpeg",0.7).split(",")[1];
+  pendingPhoto=data;
+  closeCamera();
+  el("photoChip").classList.add("on","photo-on");
+  el("photoChip").textContent="✓ 已拍照";
+}
+el("photoChip").addEventListener("click", function(){
+  if(pendingPhoto){
+    // 已拍照：点击移除
+    pendingPhoto=null;
+    el("photoChip").classList.remove("on","photo-on");
+    el("photoChip").textContent="📷 拍照";
+  }else openCamera();
+});
+el("cameraClose").addEventListener("click", closeCamera);
+el("camCapture").addEventListener("click", capturePhoto);
+
+/* ================= 曝光完成粒子特效 ================= */
+var fxCanvas=el("fxCanvas"), fxCtx=fxCanvas.getContext("2d");
+var particles=[], fxRaf=null;
+function sizeFx(){
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  var r=fxCanvas.getBoundingClientRect();
+  fxCanvas.width=Math.max(1,Math.round(r.width*dpr));
+  fxCanvas.height=Math.max(1,Math.round(r.height*dpr));
+  fxCtx.setTransform(dpr,0,0,dpr,0,0);
+  return {w:r.width,h:r.height};
+}
+function burstParticles(rgb){
+  var dim=sizeFx(), w=dim.w, h=dim.h;
+  var cx=w/2, cy=h*0.42; // 快门附近
+  var base="rgb("+rgb[0]+","+rgb[1]+","+rgb[2]+")";
+  var palette=[base,"#ffe3ab","#d97b4a","#fff4de","#e8b87a"];
+  var count=64;
+  for(var i=0;i<count;i++){
+    var ang=Math.random()*Math.PI*2;
+    var spd=1.2+Math.random()*4.6;
+    var spark=Math.random()<0.4;
+    particles.push({
+      x:cx+(Math.random()-.5)*14,
+      y:cy+(Math.random()-.5)*14,
+      vx:Math.cos(ang)*spd,
+      vy:Math.sin(ang)*spd-0.8,
+      life:0,
+      max:34+Math.random()*34,
+      size:spark?(1+Math.random()*1.8):(2+Math.random()*4),
+      color:palette[(Math.random()*palette.length)|0],
+      rot:Math.random()*Math.PI,
+      vr:(Math.random()-.5)*.28,
+      spark:spark,
+      drag:spark?.982:.968,
+      grav:spark?.02:.085
+    });
+  }
+  if(!fxRaf) fxRaf=requestAnimationFrame(fxFrame);
+}
+function fxFrame(){
+  var w=fxCanvas.width/(Math.min(window.devicePixelRatio||1,2));
+  var h=fxCanvas.height/(Math.min(window.devicePixelRatio||1,2));
+  fxCtx.clearRect(0,0,w,h);
+  var alive=false;
+  for(var i=0;i<particles.length;i++){
+    var p=particles[i];
+    if(p.life>=p.max) continue;
+    alive=true;
+    p.life++;
+    p.vx*=p.drag; p.vy=p.vy*p.drag+p.grav;
+    p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr;
+    var t=1-p.life/p.max;
+    fxCtx.save();
+    fxCtx.globalAlpha=Math.max(0,t)*(p.spark?1:.85);
+    fxCtx.translate(p.x,p.y);
+    if(p.spark){
+      fxCtx.shadowBlur=10; fxCtx.shadowColor=p.color;
+      fxCtx.fillStyle=p.color;
+      fxCtx.beginPath(); fxCtx.arc(0,0,p.size,0,Math.PI*2); fxCtx.fill();
+    }else{
+      fxCtx.rotate(p.rot); fxCtx.fillStyle=p.color;
+      fxCtx.fillRect(-p.size/2,-p.size/2,p.size,p.size*.7);
+    }
+    fxCtx.restore();
+  }
+  particles=particles.filter(function(p){return p.life<p.max;});
+  if(alive) fxRaf=requestAnimationFrame(fxFrame);
+  else { fxRaf=null; fxCtx.clearRect(0,0,w,h); }
+}
+
+/* ================= 长按曝光核心手势 ================= */
+var ring=el("ringProgress"), R=46, C=2*Math.PI*R;
+ring.style.strokeDasharray=C; ring.style.strokeDashoffset=C;
+function setProgress(p){
+  pressProgress=Math.max(0,Math.min(1,p));
+  ring.style.strokeDashoffset = C*(1-pressProgress);
+  el("previewCell").style.setProperty("--press", pressProgress.toFixed(3));
+  var leak=el("previewLeak");
+  leak.style.opacity = (pressProgress*0.7).toFixed(3);
+  leak.style.setProperty("--lx", (70 - pressProgress*20)+"%");
+  updateTempUI();
+}
+function vibrate(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
+
+function beginPress(e){
+  if(pressing) return;
+  pressing=true;
+  pressStart=performance.now();
+  var from=pressProgress; // 允许"补光"接续
+  var lastTick=Math.floor(from*4);
+  function frame(now){
+    if(!pressing) return;
+    var elapsed=now-pressStart;
+    var target=from + (elapsed/EXPOSURE_MS)*(1-from);
+    setProgress(Math.min(1,target));
+    var tick=Math.floor(pressProgress*4);
+    if(tick>lastTick && pressProgress<1){ vibrate(12); lastTick=tick; }
+    if(pressProgress>=1){ finishExposure(); return; }
+    pressRaf=requestAnimationFrame(frame);
+  }
+  pressRaf=requestAnimationFrame(frame);
+  vibrate(15);
+}
+function cancelPress(){
+  if(!pressing) return;
+  pressing=false;
+  if(pressRaf) cancelAnimationFrame(pressRaf);
+}
+function endPress(){
+  if(!pressing) return;
+  pressing=false;
+  if(pressRaf) cancelAnimationFrame(pressRaf);
+  if(pressProgress>=1) return; // 已完成
+  // 未完成：提示补光，保留进度
+  el("stageHint").textContent="还没显影完成，再按一下补光";
+  vibrate(30);
+  showStatus("曝光未完成 · 长按快门补光", false);
+}
+var btn=el("shutterBtn");
+btn.addEventListener("pointerdown", function(e){ e.preventDefault(); btn.setPointerCapture&&btn.setPointerCapture(e.pointerId); beginPress(e); });
+btn.addEventListener("pointerup", endPress);
+btn.addEventListener("pointercancel", endPress);
+btn.addEventListener("pointerleave", function(e){ if(pressing && e.buttons===0) endPress(); });
+
+function finishExposure(){
+  vibrate([20,40,20]);
+  playShutterSound();
+  var flash=el("flash"); flash.classList.remove("go"); void flash.offsetWidth; flash.classList.add("go");
+
+  var rgb=tempToColor(currentTemp);
+  burstParticles(rgb);
+  var film={
+    id: Date.now()+"-"+Math.floor(Math.random()*1000),
+    ts: Date.now(),
+    temp: currentTemp,
+    intensity: Math.round(pressProgress*100),
+    color: colorCss(rgb, 0.35+pressProgress*0.6, 0.55+pressProgress*0.25),
+    tag: el("tagInput").value.trim() || "无题",
+    note: el("noteInput").value.trim(),
+    audio: pendingAudio,
+    audioSec: pendingAudioSec,
+    photo: pendingPhoto,
+    developed: navigator.onLine
+  };
+  films.unshift(film);
+  saveFilms();
+  el("tagInput").value="";
+  el("noteInput").value="";
+  el("noteCount").textContent="0 / 140"; el("noteCount").style.color="";
+  wantSound=false; pendingAudio=null; pendingAudioSec=0; pendingPhoto=null;
+  el("soundChip").classList.remove("on"); el("soundChip").textContent="🎙 声音";
+  el("photoChip").classList.remove("on","photo-on"); el("photoChip").textContent="📷 拍照";
+
+  // 复位
+  setTimeout(function(){
+    setProgress(0);
+    el("stageHint").textContent="已封存一格 · 去卷轴回看";
+    showStatus("✓ 新胶片已封存 · 点击查看卷轴", false);
+    updateCounts();
+  }, 260);
+}
+
+/* ================= 卷轴渲染 ================= */
+function fmtTime(ts){
+  var d=new Date(ts);
+  return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+}
+function buildCell(film, idx){
+  var cell=document.createElement("div");
+  cell.className="film-cell";
+  cell.setAttribute("data-idx", idx);
+  var inner=document.createElement("div"); inner.className="cell-inner";
+  var fill=document.createElement("div"); fill.className="emotion-fill"; fill.style.background=film.color;
+  if(film.photo){
+    var pl=document.createElement("div"); pl.className="photo-layer";
+    pl.style.backgroundImage="url(data:image/jpeg;base64,"+film.photo+")";
+    var pt=document.createElement("div"); pt.className="photo-tint"; pt.style.background=film.color;
+    inner.appendChild(pl); inner.appendChild(pt);
+  }
+  var leak=document.createElement("div"); leak.className="leak";
+  var grain=document.createElement("div"); grain.className="grain";
+  var p1=document.createElement("div"); p1.className="perfs top";
+  var p2=document.createElement("div"); p2.className="perfs bottom";
+  var tm=document.createElement("div"); tm.className="cell-time"; tm.textContent=fmtTime(film.ts);
+  var tag=document.createElement("div"); tag.className="cell-tag"; tag.textContent=film.tag||"无题";
+  inner.appendChild(fill); inner.appendChild(leak); inner.appendChild(grain);
+  inner.appendChild(p1); inner.appendChild(p2); inner.appendChild(tm); inner.appendChild(tag);
+  if(film.audio){
+    var w=document.createElement("div"); w.className="wave-icon"; w.innerHTML=
+      '<rect x="0" y="6" width="3" height="4"/><rect x="5" y="2" width="3" height="12"/><rect x="10" y="5" width="3" height="6"/><rect x="15" y="0" width="3" height="16"/>';
+    inner.appendChild(w);
+  }
+  if(film.note){
+    var ni=document.createElement("div"); ni.className="note-icon"; ni.innerHTML=
+      '<rect x="1" y="1" width="14" height="14" rx="2"/><rect x="4" y="5" width="8" height="1.4"/><rect x="4" y="8" width="8" height="1.4"/><rect x="4" y="11" width="5" height="1.4"/>';
+    inner.appendChild(ni);
+  }
+  if(film.photo){
+    var pi=document.createElement("div"); pi.className="photo-icon"; pi.innerHTML=
+      '<rect x="1" y="3" width="14" height="11" rx="2"/><circle cx="8" cy="8.5" r="2.6"/>';
+    inner.appendChild(pi);
+  }
+  if(!film.developed){
+    var ud=document.createElement("div"); ud.className="undeveloped";
+    ud.innerHTML='<span class="film-icon">◌</span><span>未冲洗底片</span>';
+    inner.appendChild(ud);
+  }
+  var del=document.createElement("button"); del.className="delete-btn"; del.textContent="删除";
+  del.addEventListener("click", function(e){ e.stopPropagation(); deleteFilm(idx); });
+
+  cell.appendChild(inner); cell.appendChild(del);
+
+  // 视差 + 点击 + 左滑
+  bindCellGestures(cell, inner);
+  cell.addEventListener("click", function(e){
+    if(inner.classList.contains("slide")){ inner.classList.remove("slide"); return; }
+    openDetail(film);
+  });
+  return cell;
+}
+function bindCellGestures(cell, inner){
+  var sx=0, sy=0, sliding=false, moved=false;
+  cell.addEventListener("touchstart", function(e){
+    if(e.touches.length===1){ sx=e.touches[0].clientX; sy=e.touches[0].clientY; sliding=false; moved=false; }
+  },{passive:true});
+  cell.addEventListener("touchmove", function(e){
+    if(e.touches.length!==1) return;
+    var dx=e.touches[0].clientX-sx, dy=e.touches[0].clientY-sy;
+    if(Math.abs(dx)>Math.abs(dy) && Math.abs(dx)>12){ sliding=true; moved=true; inner.style.transform="translateX("+Math.min(0,dx)+"px)"; }
+  },{passive:true});
+  cell.addEventListener("touchend", function(){
+    inner.style.transform="";
+    if(sliding){ inner.classList.add("slide"); }
+  });
+  // 桌面端视差
+  cell.addEventListener("mousemove", function(e){
+    if(cell._slide) return;
+    var r=cell.getBoundingClientRect();
+    var rel=(e.clientX-r.left)/r.width-0.5;
+    cell.style.setProperty("--tilt",(rel*8).toFixed(2)+"deg");
+  });
+  cell.addEventListener("mouseleave", function(){ cell.style.setProperty("--tilt","0deg"); });
+}
+function renderReel(){
+  var strip=el("filmStrip"); strip.innerHTML="";
+  updateCounts();
+  if(!films.length){
+    var empty=document.createElement("div"); empty.className="empty";
+    empty.innerHTML='<div class="empty-art"><span>▤</span></div><p>胶片卷轴还是空的</p><small>去暗房拉出第一段胶片吧</small>';
+    strip.appendChild(empty);
+    return;
+  }
+  films.forEach(function(f,i){ strip.appendChild(buildCell(f,i)); });
+  // 离线显影：联网后自动冲洗
+  if(navigator.onLine){
+    var changed=false;
+    films.forEach(function(f){ if(!f.developed){ f.developed=true; changed=true; } });
+    if(changed){ saveFilms(); renderReel(); showStatus("联网成功 · 底片已自动显影", false); }
+  }
+}
+function updateCounts(){
+  var n=films.length;
+  el("reelCount").textContent = n? "("+n+")":"";
+  el("reelCount2").textContent = n? "("+n+")":"";
+}
+
+/* 双指缩放切换 单格/整卷 */
+var pinchDist=0;
+var strip=el("filmStrip");
+strip.addEventListener("touchstart", function(e){
+  if(e.touches.length===2){
+    pinchDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+  }
+},{passive:true});
+strip.addEventListener("touchmove", function(e){
+  if(e.touches.length===2 && pinchDist){
+    var d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+    var ratio=d/pinchDist;
+    if(ratio>1.35 && !strip.classList.contains("overview")){ strip.classList.add("overview"); el("viewModeLabel").textContent="整卷视图"; pinchDist=0; }
+    if(ratio<0.72 && strip.classList.contains("overview")){ strip.classList.remove("overview"); el("viewModeLabel").textContent="单格视图"; pinchDist=0; }
+  }
+},{passive:true});
+strip.addEventListener("touchend", function(){ if(strip.querySelectorAll(".film-cell").length && strip._lastTouch!=2){} });
+
+/* ================= 删除 + 撤销 ================= */
+function deleteFilm(idx){
+  undoData={ film:films[idx], idx:idx };
+  films.splice(idx,1);
+  saveFilms();
+  renderReel();
+  clearTimeout(undoTimer);
+  showStatus("已删除 1 格胶片", true);
+  undoTimer=setTimeout(function(){ undoData=null; }, 10000);
+}
+el("statusAct").addEventListener("click", function(){
+  if(!undoData) return;
+  films.splice(Math.min(undoData.idx,films.length),0,undoData.film);
+  saveFilms(); undoData=null; clearTimeout(undoTimer);
+  el("statusbar").classList.remove("show");
+  renderReel();
+  showStatus("已恢复该胶片", false);
+});
+
+/* ================= 详情 ================= */
+var currentDetailFilm=null;
+function openDetail(film){
+  currentDetailFilm=film;
+  el("detailFill").style.background=film.color;
+  var dPhoto=el("detailPhoto"), dTint=el("detailTint");
+  if(film.photo){
+    dPhoto.style.backgroundImage="url(data:image/jpeg;base64,"+film.photo+")";
+    dTint.style.background=film.color;
+    dPhoto.hidden=false; dTint.hidden=false;
+  }else{ dPhoto.hidden=true; dTint.hidden=true; }
+  el("detailTime").textContent=fmtTime(film.ts);
+  el("detailTemp").textContent=tempName(film.temp)+" · "+film.temp;
+  el("detailIntensity").textContent=film.intensity+"%";
+  el("detailTag").textContent=film.tag||"无题";
+  var audioLabel = film.audio ? ((film.audioSec||film.audioSec===0 ? film.audioSec : 1)+" 秒环境声") : "";
+  var mediaDesc = (film.photo?"含照片":"") + (film.photo&&film.audio?" · ":"") + audioLabel;
+  el("detailSound").textContent= mediaDesc || "纯色温记录";
+  var memo=el("detailMemo");
+  if(film.note){ el("detailMemoText").textContent=film.note; memo.hidden=false; }
+  else { el("detailMemoText").textContent=""; memo.hidden=true; }
+  var pb=el("playSound"); pb.disabled=!film.audio;
+  pb.textContent= film.audio ? "▶ 播放当时的声音" : "无环境声";
+  el("detailNote").textContent= film.developed
+    ? "拖动卷轴可重播当时的情绪 · 照片 · 声音"
+    : "这是一张未冲洗底片，联网后将自动显影";
+  el("detailBackdrop").classList.add("show");
+}
+function closeDetail(){
+  el("detailBackdrop").classList.remove("show");
+  stopAudio();
+  currentDetailFilm=null;
+}
+el("detailClose").addEventListener("click", closeDetail);
+el("detailBackdrop").addEventListener("click", function(e){ if(e.target===this) closeDetail(); });
+// 详情内删除当前胶片（按对象引用定位索引，删除后关闭浮层）
+el("deleteFilmBtn").addEventListener("click", function(){
+  if(!currentDetailFilm) return;
+  var idx=films.indexOf(currentDetailFilm);
+  closeDetail();
+  if(idx>=0) deleteFilm(idx);
+});
+
+var audioEl=null;
+function stopAudio(){ if(audioEl){ audioEl.pause(); audioEl=null; } }
+el("playSound").addEventListener("click", function(){
+  if(!currentDetailFilm || !currentDetailFilm.audio) return;
+  stopAudio();
+  try{
+    var type="audio/webm";
+    audioEl=new Audio("data:"+type+";base64,"+currentDetailFilm.audio);
+    audioEl.play().catch(function(){ showStatus("当前浏览器不支持该音频格式", false); });
+  }catch(e){ showStatus("音频播放失败", false); }
+});
+
+/* ================= 陀螺仪视差 ================= */
+var Gyro=(function(){
+  var attached=false;
+  function onOrient(e){
+    if(!attached) return;
+    var gx=Math.max(-12,Math.min(12, e.gamma||0)); // 左右倾斜
+    var cell=el("previewCell");
+    cell.style.transform="perspective(800px) rotateY("+(gx*0.35).toFixed(2)+"deg)";
+  }
+  return {
+    attach:function(){
+      if(attached) return;
+      if(window.DeviceOrientationEvent){
+        if(typeof DeviceOrientationEvent.requestPermission==="function"){
+          DeviceOrientationEvent.requestPermission().then(function(r){ if(r==="granted"){ window.addEventListener("deviceorientation",onOrient); attached=true; } }).catch(function(){});
+        }else{ window.addEventListener("deviceorientation",onOrient); attached=true; }
+      }
+    },
+    detach:function(){ window.removeEventListener("deviceorientation",onOrient); attached=false; var c=el("previewCell"); if(c) c.style.transform=""; }
+  };
+})();
+
+/* ================= 网络状态 ================= */
+window.addEventListener("online", function(){
+  showBanner("");
+  if(el("view-reel").classList.contains("active")) renderReel();
+});
+window.addEventListener("offline", function(){
+  showBanner("当前离线 · 新胶片将作为「未冲洗底片」本地暂存");
+});
+
+/* ================= 初始化 ================= */
+function init(){
+  loadFilms();
+  if(!navigator.onLine) showBanner("当前离线 · 新胶片将作为「未冲洗底片」本地暂存");
+  updateTempUI();
+  updateCounts();
+  Gyro.attach();
+}
+init();
+
+})();
+</script>
+</body>
+</html>
